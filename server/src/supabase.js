@@ -160,3 +160,39 @@ export async function clearSupabase() {
   await supabase.from("audit_log").delete().neq("log_id", 0);
   await supabase.from("bookings").delete().neq("booking_id", 0);
 }
+
+export async function loadUsersFromSupabase() {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("users").select("*");
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    vehicle: row.vehicle,
+    role: row.role,
+    salt: row.password_salt,
+    hash: row.password_hash,
+  }));
+}
+
+export async function saveUserToSupabase(user) {
+  if (!supabase) return false;
+  const { error } = await supabase.from("users").upsert(
+    {
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      vehicle: user.vehicle,
+      role: user.role,
+      password_salt: user.salt,
+      password_hash: user.hash,
+    },
+    { onConflict: "phone" },
+  );
+  if (error) {
+    console.error("Supabase user save failed:", error.message);
+    return false;
+  }
+  return true;
+}

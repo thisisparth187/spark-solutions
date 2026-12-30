@@ -15,7 +15,12 @@ import {
   slots,
   updateBooking,
 } from "./store.js";
-import { saveAlertToSupabase } from "./supabase.js";
+import {
+  loadUsersFromSupabase,
+  saveAlertToSupabase,
+  saveUserToSupabase,
+  supabase,
+} from "./supabase.js";
 
 const app = express();
 app.use(cors());
@@ -136,6 +141,7 @@ app.post("/api/auth/register", (req, res) => {
     hash,
   };
   users.set(cleanPhone, user);
+  saveUserToSupabase(user);
   return res.status(201).json({ user: publicUser(user), token: issueSession(user) });
 });
 
@@ -534,6 +540,20 @@ app.post("/api/reset", async (_req, res) => {
 });
 
 await initStore();
+if (supabase) {
+  try {
+    const savedUsers = await loadUsersFromSupabase();
+    for (const user of savedUsers) users.set(user.phone, user);
+    console.log(`Loaded ${savedUsers.length} user accounts from Supabase.`);
+    const admin = users.get(ADMIN_PHONE);
+    if (admin) await saveUserToSupabase(admin);
+  } catch (error) {
+    console.error(
+      "Supabase users load failed. Run the users table SQL from the migration:",
+      error.message,
+    );
+  }
+}
 app.listen(PORT, () => {
   console.log(`SPARK server running at http://localhost:${PORT}`);
 });
