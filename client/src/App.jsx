@@ -372,13 +372,14 @@ export default function App() {
             setConfirmation(null);
             setPage("map");
           }}
+          onClose={() => setConfirmation(null)}
         />
       )}
     </main>
   );
 }
 
-function BookingConfirmation({ confirmation, onViewMap }) {
+function BookingConfirmation({ confirmation, onViewMap, onClose }) {
   const { booking, slot, ticket } = confirmation;
   const held = booking.status === "held";
   const [ticketImage, setTicketImage] = useState("");
@@ -392,33 +393,51 @@ function BookingConfirmation({ confirmation, onViewMap }) {
   }, [ticket?.payload]);
   return (
     <div className="confirmOverlay" role="dialog" aria-modal="true">
-      <div className="confirmCard">
-        <div className="confirmRings">
-          <span className="ring ring1" />
-          <span className="ring ring2" />
-          <svg className="confirmCheck" viewBox="0 0 96 96" aria-hidden="true">
-            <circle cx="48" cy="48" r="42" />
-            <path d="M30 50 L43 63 L68 36" />
-          </svg>
+      <div className="confirmCard confirmRect">
+        <button
+          type="button"
+          className="confirmClose"
+          onClick={onClose}
+          aria-label="Close booking confirmation"
+        >
+          ×
+        </button>
+        <div className="confirmLeft">
+          <div className="confirmRings confirmRingsSmall">
+            <span className="ring ring1" />
+            <span className="ring ring2" />
+            <svg className="confirmCheck" viewBox="0 0 96 96" aria-hidden="true">
+              <circle cx="48" cy="48" r="42" />
+              <path d="M30 50 L43 63 L68 36" />
+            </svg>
+          </div>
+          <h2>{held ? "Slot held" : "Booking confirmed"}</h2>
+          <p className="muted">
+            Lane Zone {slot.zone} · Bay <b>{slot.code}</b> · {slot.floorLabel}
+            <br />
+            {booking.vehicle} · Gate {booking.gate}
+            <br />
+            {booking.bookingDate || "Today"} · Departure{" "}
+            {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
+          </p>
+          <ul className="confirmSteps">
+            <li><span>✓</span> Request received at Gate {booking.gate}</li>
+            <li><span>✓</span> Tightest safe slot allocated</li>
+            <li><span>✓</span> {held ? "Hold timer started" : "Gate volunteer notified"}</li>
+          </ul>
+          <div className="showBookingNote">
+            To show your booking, click <b>Live map</b>. Your bay is green.
+          </div>
+          <button type="button" className="primary wide" onClick={onViewMap}>
+            Live map — show my booking
+          </button>
         </div>
-        <h2>{held ? "Slot held" : "Booking confirmed"}</h2>
-        <p className="muted">
-          Lane Zone {slot.zone} · Bay <b>{slot.code}</b> · {slot.floorLabel}
-          <br />
-          {booking.vehicle} · Gate {booking.gate} · Departure{" "}
-          {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
-        </p>
-        <ul className="confirmSteps">
-          <li><span>✓</span> Request received at Gate {booking.gate}</li>
-          <li><span>✓</span> Tightest safe slot allocated</li>
-          <li><span>✓</span> {held ? "Hold timer started" : "Gate volunteer notified"}</li>
-        </ul>
         {ticketImage && (
-          <div className="ticketQr">
-            <img src={ticketImage} alt="Your SPARK booking ticket QR code" />
+          <div className="ticketQr confirmRight">
+            <img src={ticketImage} alt="Your Spark booking ticket QR code" />
             <p>
               <b>Your entry ticket.</b> Screenshot or save it. Show this QR
-              at the gate; the volunteer scans it to check you in.
+              at the gate.
             </p>
             <a
               className="secondary small ticketDownload"
@@ -429,13 +448,6 @@ function BookingConfirmation({ confirmation, onViewMap }) {
             </a>
           </div>
         )}
-        <div className="showBookingNote">
-          To show your booking, click <b>Live map</b> below. Your assigned
-          bay will be highlighted in green.
-        </div>
-        <button type="button" className="primary wide" onClick={onViewMap}>
-          Live map — show my booking
-        </button>
       </div>
     </div>
   );
