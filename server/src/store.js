@@ -113,7 +113,9 @@ function publicBooking(booking) {
 
 export function publicState() {
   expireHolds();
-  expireNoShows();
+  // No-show auto-release removed: it cancelled confirmed bookings as soon
+  // as latest departure time passed, freeing the bay while the driver
+  // was still viewing it. Bookings now stay until released or removed.
   const bySlot = new Map(
     bookings
       .filter((b) => b.status === "confirmed" || b.status === "held")
