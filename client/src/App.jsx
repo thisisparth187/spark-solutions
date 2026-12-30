@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, minutesToTime, timeToMinutes } from "./api.js";
 import ParkingMap from "./components/ParkingMap.jsx";
+import { heroCarImage } from "./assets/heroCar.js";
 
 const emptyState = {
   counts: { total: 0, available: 0, booked: 0, held: 0 },
@@ -256,38 +257,79 @@ function BookingConfirmation({ confirmation, onViewMap }) {
 function Landing({ state, go }) {
   return (
     <>
-      <section className="hero">
-        <div>
-          <p className="eyebrow">SMART PARKING ALLOCATOR</p>
-          <h1>Park by departure time, not by luck.</h1>
+      <section className="hero2">
+        <div className="heroCopy">
+          <p className="eyebrow">SPARK · SMART PARKING ALLOCATOR</p>
+          <h1>Festival Parking Made Easy</h1>
           <p className="lead">
-            In narrow parking lanes, the front car can trap the rear car. SPARK
-            assigns slots by departure window, so every driver keeps a way out.
+            Book online by departure time. SPARK assigns the tightest safe
+            slot, so no driver gets trapped behind another car.
           </p>
-          <div className="heroActions">
-            <button type="button" className="primary" onClick={() => go("booking")}>
-              Book a slot
+
+          <div className="heroSearch">
+            <label>
+              Park at
+              <input value="Festival Parking Ground · Gate A / Gate B" readOnly />
+            </label>
+            <div className="twoCol">
+              <label>
+                Departure from
+                <input type="time" defaultValue="13:30" />
+              </label>
+              <label>
+                Departure by
+                <input type="time" defaultValue="14:30" />
+              </label>
+            </div>
+            <button type="button" className="primary wide heroCta" onClick={() => go("booking")}>
+              Find my parking slot
             </button>
-            <button type="button" className="secondary" onClick={() => go("map")}>
-              View live map
+            <button type="button" className="textButton" onClick={() => go("map")}>
+              Or explore the live map →
             </button>
           </div>
+
           <div className="statRow">
-            <div><b>{state.counts.available}</b><span>Available</span></div>
-            <div><b>{state.counts.booked}</b><span>Booked</span></div>
-            <div><b>{state.counts.held}</b><span>Held</span></div>
-            <div><b>3</b><span>Floors</span></div>
+            <div><b>{state.counts.available}</b><span>Slots available</span></div>
+            <div><b>{state.counts.booked}</b><span>Cars parked</span></div>
+            <div><b>576</b><span>Total slots</span></div>
+            <div><b>15 min</b><span>Safety margin</span></div>
           </div>
         </div>
-        <div className="heroCard">
-          <div className="laneDiagram">
-            <div className="diagramRoad">EXIT →</div>
-            <div className="diagramBay front">Front car<br /><small>leaves by 14:30</small></div>
-            <div className="diagramBay rear">Rear car<br /><small>needs exit from 15:00</small></div>
-            <div className="diagramWall">WALL</div>
+
+        <div className="heroVisual" aria-label="Real car parked in an allocated slot, top view">
+          <img
+            className="heroCar"
+            src={heroCarImage}
+            alt="White car parked in a marked slot, seen from above"
+          />
+          <div className="heroChip chipSlot">
+            <span className="chipDot" />
+            <div>
+              <b>Slot A11 allocated</b>
+              <small>Tightest safe fit · Margin 15 min</small>
+            </div>
           </div>
-          <p><b>15 min safety margin</b> after the exit allowance. Tightest safe fit wins.</p>
+          <div className="heroChip chipLive">
+            <b>{state.counts.available} slots free</b>
+            <small>Ground · Floor 1 · Floor 2</small>
+          </div>
         </div>
+      </section>
+
+      <section className="featureStrip">
+        <article>
+          <h3>Tightest Safe Fit</h3>
+          <p>Front bays go only to drivers who leave before the rear car needs exit.</p>
+        </article>
+        <article>
+          <h3>Reserved Space</h3>
+          <p>Your slot is held for you, with a live map and card beside your car.</p>
+        </article>
+        <article>
+          <h3>Both Gates Synced</h3>
+          <p>Gate A and Gate B share one state. The same slot is never given twice.</p>
+        </article>
       </section>
 
       <section className="stepsSection">
