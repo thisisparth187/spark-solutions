@@ -1553,3 +1553,10 @@ button { cursor: pointer; }
 .footerLogo { height: 44px; }
 .searchBar.logoBar .mapLogoImg { height: 32px; }
 @media (max-width: 700px) { .logoImg { height: 32px; } }
+
+.tandemCard{background:#101828;border-radius:28px;overflow:hidden;box-shadow:0 30px 70px rgba(16,24,40,.28);border:1px solid #1d2939}
+.tandemCard img{width:100%;display:block;aspect-ratio:479/408;object-fit:cover}
+.tandemCaption{padding:26px 30px 30px;color:#fff;background:linear-gradient(135deg,#101828,#123a63)}
+.tandemCaption span{color:#53b1fd;font-size:13px;font-weight:900;letter-spacing:.16em}
+.tandemCaption b{display:block;font-size:28px;line-height:1.25;margin:8px 0}
+.tandemCaption p{color:#d0d5dd;margin:0;line-height:1.55}

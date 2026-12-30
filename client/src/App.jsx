@@ -3,6 +3,7 @@ import { api, minutesToTime, timeToMinutes } from "./api.js";
 import ParkingMap from "./components/ParkingMap.jsx";
 import { sparkLogo } from "./assets/sparkLogo.js";
 import { heroCarImage } from "./assets/heroCar.js";
+import { tandemParking } from "./assets/tandemParking.js";
 import QRCode from "qrcode";
 
 const emptyState = {
@@ -591,16 +592,13 @@ function Landing({ state, go }) {
             <li>No-show bays auto-released for the waitlist</li>
           </ul>
         </div>
-        <div className="landingCard">
-          <h3>Your entry ticket</h3>
-          <div className="miniTicket">
-            <span>SPARK TICKET</span>
-            <b>Bay A11 · Ground</b>
-            <p>Show the QR at the gate. One scan checks you in. A second scan shows already checked in.</p>
+        <div className="tandemCard">
+          <img src={tandemParking} alt="Tandem parking: front car asks when the rear car plans to leave" />
+          <div className="tandemCaption">
+            <span>TANDEM PARKING</span>
+            <b>Good morning! When do you plan on leaving today?</b>
+            <p>Spark asks this at booking, so the front car always leaves first.</p>
           </div>
-          <button type="button" className="primary wide" onClick={() => go("booking")}>
-            Book and get ticket
-          </button>
         </div>
       </section>
 
