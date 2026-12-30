@@ -145,6 +145,20 @@ export default function App() {
     }
   }
 
+  async function adminRemoveBooking(booking) {
+    if (!window.confirm(`Remove booking for ${booking.vehicle}?`)) return;
+    try {
+      const result = await api.adminRemove(booking.id);
+      setState(result.state);
+      setSelected(null);
+      if (allocated?.id === booking.id) setAllocated(null);
+      setToast(`Removed booking ${booking.vehicle}`);
+      setTimeout(() => setToast(""), 4200);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   if (page === "map") {
     return (
       <main className="mapPage">
@@ -166,11 +180,26 @@ export default function App() {
               onMove={handleMove}
             />
           )}
-          {selected?.booking && (!allocated || selected.id !== allocated.slotId) && (
+          {selected?.booking &&
+            session?.role !== "manager" &&
+            session?.role !== "admin" &&
+            (!allocated || selected.id !== allocated.slotId) && (
             <p className="ownerNote">
               Booked by another driver. Only they can revise or release this slot.
             </p>
           )}
+          {selected?.booking &&
+            (session?.role === "manager" || session?.role === "admin") && (
+              <div className="adminPopupActions">
+                <button
+                  type="button"
+                  className="adminRemoveButton"
+                  onClick={() => adminRemoveBooking(selected.booking)}
+                >
+                  Remove booking (Admin)
+                </button>
+              </div>
+            )}
           {error && <div className="inlineError">{error}</div>}
         </ParkingMap>
         {toast && (
@@ -194,7 +223,6 @@ export default function App() {
         <nav>
           <button type="button" onClick={() => go("landing")}>How it works</button>
           <button type="button" onClick={() => go("map")}>Live map</button>
-          <button type="button" onClick={() => go("admin")}>Admin</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
           </button>
@@ -230,9 +258,6 @@ export default function App() {
             go("booking");
           }}
         />
-      )}
-      {page === "admin" && (
-        <AdminPanel state={state} onState={setState} go={go} />
       )}
       {page === "booking" && (
         <Booking
@@ -619,101 +644,6 @@ function Login({ onLogin }) {
           Autofill demo account
         </button>
       </form>
-    </section>
-  );
-}
-
-function AdminPanel({ state, onState, go }) {
-  const [floor, setFloor] = useState("G");
-  const [selected, setSelected] = useState(null);
-  const [message, setMessage] = useState("");
-  const booking = selected?.booking || null;
-
-  async function removeBooking() {
-    if (!booking) return;
-    if (!window.confirm(`Remove booking for ${booking.vehicle} at ${selected.code}?`)) return;
-    const result = await api.adminRemove(booking.id);
-    onState(result.state);
-    setSelected(null);
-    setMessage(`Removed ${booking.vehicle} from ${selected.code}.`);
-  }
-
-  function handleSelect(slot) {
-    setSelected(slot);
-    setMessage("");
-  }
-
-  return (
-    <section className="adminPage">
-      <div className="adminHead">
-        <div>
-          <h1>Admin panel</h1>
-          <p className="muted">
-            Click any car to see its booking or remove the booking.
-          </p>
-        </div>
-        <div className="adminStats">
-          <span><b>{state.counts.available}</b> available</span>
-          <span><b>{state.counts.booked}</b> booked</span>
-          <span><b>{state.counts.held}</b> held</span>
-          <span><b>{state.counts.total}</b> total</span>
-        </div>
-      </div>
-      {message && <div className="adminMessage">{message}</div>}
-      <div className="adminLayout">
-        <div className="adminMap">
-          <ParkingMap
-            state={state}
-            floor={floor}
-            setFloor={setFloor}
-            selected={selected}
-            setSelected={handleSelect}
-            allocatedId={booking ? selected.id : null}
-            popupLabel="ADMIN · BOOKING"
-          >
-            {booking && (
-              <div className="adminPopupActions">
-                <button type="button" className="adminRemoveButton" onClick={removeBooking}>
-                  Remove booking
-                </button>
-              </div>
-            )}
-          </ParkingMap>
-        </div>
-        <aside className="adminDetails">
-          {!selected && <p>Click a car on the map to see booking details.</p>}
-          {selected && !booking && (
-            <>
-              <h2>Slot {selected.code}</h2>
-              <p className="muted">{selected.floorLabel} · Zone {selected.zone} · {selected.position}</p>
-              <p>This bay is available.</p>
-            </>
-          )}
-          {selected && booking && (
-            <>
-              <p className="adminEyebrow">{booking.status === "held" ? "Held booking" : "Confirmed booking"}</p>
-              <h2>Slot {selected.code} · {selected.position}</h2>
-              <dl>
-                <div><dt>Driver</dt><dd>{booking.driverName || "—"}</dd></div>
-                <div><dt>Vehicle</dt><dd>{booking.vehicle}</dd></div>
-                <div><dt>Phone</dt><dd>{booking.contact || "—"}</dd></div>
-                <div><dt>Gate</dt><dd>Gate {booking.gate}</dd></div>
-                <div><dt>Floor / Zone</dt><dd>{selected.floorLabel} · Zone {selected.zone}</dd></div>
-                <div><dt>Arrival</dt><dd>{booking.arrival != null ? minutesToTime(booking.arrival) : "—"}</dd></div>
-                <div><dt>Departure</dt><dd>{minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}</dd></div>
-                <div><dt>Margin</dt><dd>{booking.margin != null ? `${booking.margin} min` : "—"}</dd></div>
-                <div><dt>Checked in</dt><dd>{booking.checkedInAt ? "Yes" : "Not yet"}</dd></div>
-              </dl>
-              {booking.reason && <p className="adminReason">{booking.reason}</p>}
-              <div className="adminActions">
-                <button type="button" className="adminRemoveButton" onClick={removeBooking}>
-                  Remove booking
-                </button>
-              </div>
-            </>
-          )}
-        </aside>
-      </div>
     </section>
   );
 }
