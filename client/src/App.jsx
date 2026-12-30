@@ -327,7 +327,6 @@ function Landing({ state, go }) {
     <>
       <section className="hero2">
         <div className="heroCopy">
-          <p className="eyebrow">SPARK · SMART PARKING ALLOCATOR</p>
           <h1>Festival Parking Made Easy</h1>
           <p className="lead">
             Book online by departure time. SPARK assigns the tightest safe
@@ -353,17 +352,6 @@ function Landing({ state, go }) {
             src={heroCarImage}
             alt="White car parked in a marked slot, seen from above"
           />
-          <div className="heroChip chipSlot">
-            <span className="chipDot" />
-            <div>
-              <b>Slot A11 allocated</b>
-              <small>Tightest safe fit · Margin 15 min</small>
-            </div>
-          </div>
-          <div className="heroChip chipLive">
-            <b>{state.counts.available} slots free</b>
-            <small>Ground · Floor 1 · Floor 2</small>
-          </div>
         </div>
       </section>
 
