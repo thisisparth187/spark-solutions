@@ -230,6 +230,20 @@ export default function App() {
             ← Booking
           </button>
         )}
+        {session && (
+          <button
+            type="button"
+            className="mapLogoutButton"
+            onClick={async () => {
+              try { await api.logout(session.token); } catch {}
+              setSession(null);
+              localStorage.removeItem("spark-session");
+              setPage("landing");
+            }}
+          >
+            {session.name} · Logout
+          </button>
+        )}
       </main>
     );
   }
