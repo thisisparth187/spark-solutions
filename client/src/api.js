@@ -16,8 +16,8 @@ export const api = {
   state: () => request("/api/state"),
   book: (payload) =>
     request("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
-  confirm: (id) => request(`/api/bookings/${id}/confirm`, { method: "POST" }),
-  release: (id) => request(`/api/bookings/${id}/release`, { method: "POST" }),
+  confirm: (id, vehicle) => request(`/api/bookings/${id}/confirm`, { method: "POST", body: JSON.stringify({ vehicle }) }),
+  release: (id, vehicle) => request(`/api/bookings/${id}/release`, { method: "POST", body: JSON.stringify({ vehicle }) }),
   revise: (id, payload) =>
     request(`/api/bookings/${id}/revise`, {
       method: "PATCH",

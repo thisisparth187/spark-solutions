@@ -1034,3 +1034,12 @@ button { cursor: pointer; }
   margin-top: 8px;
   box-sizing: border-box;
 }
+.ownerNote {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  color: #555;
+  font-size: 13.5px;
+  font-weight: 600;
+}

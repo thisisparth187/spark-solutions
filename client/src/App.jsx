@@ -87,7 +87,7 @@ export default function App() {
   async function bookingAction(action, booking) {
     setError("");
     try {
-      const result = await action(booking.id);
+      const result = await action(booking.id, booking.vehicle);
       setState(result.state);
       setSelected(result.state.slots.find((slot) => slot.id === booking.slotId));
       if (allocated?.id === booking.id && action === api.release) setAllocated(null);
@@ -101,7 +101,7 @@ export default function App() {
     setError("");
     setSuggestion(null);
     try {
-      const result = await api.revise(booking.id, { earliest, latest });
+      const result = await api.revise(booking.id, { earliest, latest, vehicle: booking.vehicle });
       setState(result.state);
       setSelected(result.state.slots.find((slot) => slot.id === booking.slotId));
       if (result.blocked) {
@@ -142,7 +142,7 @@ export default function App() {
           setSelected={setSelected}
           allocatedId={allocated?.slotId}
         >
-          {selected?.booking && (
+          {selected?.booking && allocated && selected.id === allocated.slotId && (
             <SlotActions
               booking={selected.booking}
               suggestion={suggestion}
@@ -151,6 +151,11 @@ export default function App() {
               onRevise={handleRevise}
               onMove={handleMove}
             />
+          )}
+          {selected?.booking && (!allocated || selected.id !== allocated.slotId) && (
+            <p className="ownerNote">
+              Booked by another driver. Only they can revise or release this slot.
+            </p>
           )}
           {error && <div className="inlineError">{error}</div>}
         </ParkingMap>

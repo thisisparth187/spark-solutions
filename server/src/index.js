@@ -91,6 +91,21 @@ app.post("/api/bookings", (req, res) => {
   return res.status(201).json({ booking, slot: result.slot, state: publicState() });
 });
 
+function normalizeVehicle(value) {
+  return String(value || "").trim().toUpperCase().replace(/[\s-]/g, "");
+}
+
+function requireOwner(req, res, booking) {
+  const vehicle = normalizeVehicle(req.body?.vehicle);
+  if (!vehicle || vehicle !== normalizeVehicle(booking.vehicle)) {
+    res.status(403).json({
+      error: "Only the driver who booked this slot can change it. Vehicle number does not match this booking.",
+    });
+    return false;
+  }
+  return true;
+}
+
 function findBooking(req, res) {
   expireHolds();
   const booking = bookings.find((candidate) => candidate.id === req.params.id);
@@ -104,6 +119,7 @@ function findBooking(req, res) {
 app.post("/api/bookings/:id/confirm", (req, res) => {
   const booking = findBooking(req, res);
   if (!booking) return;
+  if (!requireOwner(req, res, booking)) return;
   if (booking.status === "expired") {
     return res.status(410).json({
       error: "This hold has expired and cannot be confirmed. Please book again.",
@@ -123,6 +139,7 @@ app.post("/api/bookings/:id/confirm", (req, res) => {
 app.post("/api/bookings/:id/release", (req, res) => {
   const booking = findBooking(req, res);
   if (!booking) return;
+  if (!requireOwner(req, res, booking)) return;
   booking.status = "cancelled";
   booking.holdExpiresAt = null;
   updateBooking(booking);
@@ -130,9 +147,7 @@ app.post("/api/bookings/:id/release", (req, res) => {
   return res.json({ booking, state: publicState() });
 });
 
-app.patch("/api/bookings/:id/revise", (req, res) => {
-  const booking = findBooking(req, res);
-  if (!booking) return;
+function handleRevise(req, res, booking) {
   const window = parseWindow(req.body || {});
   if (window.error) return res.status(400).json({ error: window.error });
   booking.earliest = window.earliest;
@@ -158,7 +173,9 @@ app.patch("/api/bookings/:id/revise", (req, res) => {
     }
     addLog(
       booking.gate,
-      `Blocked pair flagged at ${pair.front.code}/${pair.rear.code} after time revision.`,
+      suggestion
+        ? `Blocked pair flagged at ${pair.front.code}/${pair.rear.code} by ${Math.abs(pair.margin)} min after revision by ${booking.vehicle}; replacement suggested, awaiting operator approval.`
+        : `Blocked pair flagged at ${pair.front.code}/${pair.rear.code} by ${Math.abs(pair.margin)} min after revision by ${booking.vehicle}; no replacement bay, marked for manual handling.`,
     );
     saveAlertToSupabase({
       frontBooking: pair.frontBooking,
@@ -167,15 +184,38 @@ app.patch("/api/bookings/:id/revise", (req, res) => {
       suggestion,
     });
   } else {
-    addLog(booking.gate, `Departure time revised for ${booking.vehicle} at ${booking.slotId}.`);
+    addLog(
+      booking.gate,
+      `Departure time revised for ${booking.vehicle} at ${booking.slotId}; lane safe, margin ${pair.margin ?? "n/a"} min. Any open alert for this lane is resolved.`,
+    );
   }
   return res.json({
     booking,
     blocked: pair.blocked,
     margin: pair.margin ?? null,
+    manualHandling: Boolean(pair.blocked && !suggestion),
     suggestion,
     state: publicState(),
   });
+}
+
+app.patch("/api/bookings/by-vehicle/revise", (req, res) => {
+  expireHolds();
+  const vehicle = normalizeVehicle(req.body?.vehicle);
+  const booking = bookings.find(
+    (candidate) =>
+      normalizeVehicle(candidate.vehicle) === vehicle &&
+      (candidate.status === "confirmed" || candidate.status === "held"),
+  );
+  if (!booking) return res.status(404).json({ error: "No active booking found for this vehicle." });
+  return handleRevise(req, res, booking);
+});
+
+app.patch("/api/bookings/:id/revise", (req, res) => {
+  const booking = findBooking(req, res);
+  if (!booking) return;
+  if (!requireOwner(req, res, booking)) return;
+  return handleRevise(req, res, booking);
 });
 
 app.post("/api/bookings/:id/move", (req, res) => {
@@ -190,7 +230,16 @@ app.post("/api/bookings/:id/move", (req, res) => {
       candidate.slotId === slotId &&
       (candidate.status === "confirmed" || candidate.status === "held"),
   );
-  if (occupied) return res.status(409).json({ error: "Target slot is no longer available." });
+  if (occupied) {
+    const replacement = suggestReplacement({ slots, bookings, frontBooking: booking });
+    return res.status(409).json({
+      error: "Suggested bay was taken. Review the fresh suggestion before approving a move.",
+      suggestion: replacement
+        ? { bookingId: booking.id, fromSlotId: booking.slotId, toSlot: replacement.slot, margin: replacement.margin, reason: replacement.reason }
+        : null,
+      manualHandling: !replacement,
+    });
+  }
   const from = booking.slotId;
   booking.slotId = slotId;
   updateBooking(booking);
