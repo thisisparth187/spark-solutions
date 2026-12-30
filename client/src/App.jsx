@@ -73,6 +73,12 @@ export default function App() {
   }, [isAdmin]);
 
   useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(""), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 8000);
     return () => clearInterval(timer);

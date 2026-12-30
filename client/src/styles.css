@@ -1468,3 +1468,23 @@ button { cursor: pointer; }
   .mapLogoutButton { top: 12px; bottom: auto; right: 12px; }
   .floorPicker { top: 70px; }
 }
+.backButton {
+  top: 18px;
+  left: 18px;
+}
+.confirmCard {
+  max-height: none;
+  overflow: visible;
+  width: min(560px, calc(100vw - 32px));
+}
+.confirmOverlay { overflow: visible; }
+@media (max-width: 700px) {
+  .backButton { top: 12px; left: 12px; }
+  .confirmCard { padding: 26px 22px; }
+  .confirmCard h2 { font-size: 26px; }
+}
+.bookingToast { animation: toastIn .35s ease both, toastOut .5s ease 3s both; }
+@keyframes toastOut {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, -12px); }
+}
