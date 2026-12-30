@@ -1382,3 +1382,19 @@ button { cursor: pointer; }
 @media (max-width: 700px) {
   .mapLogoutButton { top: 118px; left: 12px; padding: 9px 14px; font-size: 13px; }
 }
+.mapLogoutButton {
+  left: auto;
+  right: 18px;
+  top: 238px;
+}
+@media (max-width: 700px) {
+  .mapLogoutButton { left: auto; right: 12px; top: 218px; }
+}
+.mapLogoutButton {
+  top: auto;
+  bottom: 196px;
+  right: 18px;
+}
+@media (max-width: 700px) {
+  .mapLogoutButton { top: auto; bottom: 176px; right: 12px; }
+}
