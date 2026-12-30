@@ -1445,3 +1445,16 @@ button { cursor: pointer; }
 .footerLogo { height: 54px; margin-bottom: 10px; }
 .mapLogoImg { height: 34px; width: auto; display: block; }
 @media (max-width: 700px) { .logoImg { height: 36px; } }
+.searchBar.logoBar {
+  width: fit-content;
+  min-width: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+  padding: 10px 22px;
+}
+.searchBar.logoBar .mapLogoImg { height: 38px; }
+@media (max-width: 700px) {
+  .searchBar.logoBar { width: fit-content; padding: 8px 18px; }
+  .searchBar.logoBar .mapLogoImg { height: 32px; }
+}
