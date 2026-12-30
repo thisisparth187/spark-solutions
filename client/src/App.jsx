@@ -82,6 +82,10 @@ export default function App() {
       setPage("map");
       return;
     }
+    if (!session && nextPage === "booking") {
+      setPage("login");
+      return;
+    }
     if (session?.role === "driver" && nextPage === "login") {
       setPage("booking");
       return;
@@ -92,7 +96,7 @@ export default function App() {
   async function handleBook(form) {
     setError("");
     try {
-      const result = await api.book(form);
+      const result = await api.book(form, session?.token);
       setState(result.state);
       setAllocated(result.booking);
       setFloor(result.slot.floor);
@@ -300,7 +304,18 @@ export default function App() {
           }}
         />
       )}
-      {page === "booking" && (
+      {page === "booking" && !session && (
+        <section className="formPage">
+          <div className="card formCard">
+            <h1>Login to book</h1>
+            <p className="muted">You need an account before booking a parking slot.</p>
+            <button type="button" className="primary wide" onClick={() => go("login")}>
+              Login / Sign up
+            </button>
+          </div>
+        </section>
+      )}
+      {page === "booking" && session && (
         <Booking
           state={state}
           session={session}

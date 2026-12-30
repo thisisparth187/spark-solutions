@@ -163,6 +163,15 @@ function ticketFor(booking) {
 
 app.post("/api/bookings", (req, res) => {
   expireHolds();
+  const authToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const authUserId = sessions.get(authToken);
+  const authUser = [...users.values()].find((candidate) => candidate.id === authUserId);
+  if (!authUser) {
+    return res.status(401).json({ error: "Please login to book a slot." });
+  }
+  if (authUser.role !== "driver") {
+    return res.status(403).json({ error: "Only drivers can book slots. Admins manage the live map." });
+  }
   const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival } = req.body || {};
   const fieldErrors = validateBooking(req.body || {});
   if (Object.keys(fieldErrors).length > 0) {

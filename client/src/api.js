@@ -14,8 +14,15 @@ async function request(path, options = {}) {
 
 export const api = {
   state: () => request("/api/state"),
-  book: (payload) =>
-    request("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
+  book: (payload, token) =>
+    request("/api/bookings", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    }),
   confirm: (id, vehicle) => request(`/api/bookings/${id}/confirm`, { method: "POST", body: JSON.stringify({ vehicle }) }),
   release: (id, vehicle) => request(`/api/bookings/${id}/release`, { method: "POST", body: JSON.stringify({ vehicle }) }),
   revise: (id, payload) =>
