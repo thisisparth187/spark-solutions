@@ -76,6 +76,8 @@ export function fromRow(row) {
     holdExpiresAt: row.hold_expires_at,
     margin: row.margin_minutes,
     reason: row.reason,
+    checkinToken: row.checkin_token || null,
+    checkedInAt: row.checked_in_at || null,
     createdAt: row.created_at,
   };
 }
@@ -99,12 +101,18 @@ export async function saveBookingToSupabase(booking) {
     .upsert(row, { onConflict: "request_key" })
     .select("booking_id")
     .single();
-  if (error && error.message.includes("arrival_time")) {
-    // Column not added yet: save without arrival instead of failing.
+  if (
+    error &&
+    (error.message.includes("arrival_time") ||
+      error.message.includes("checkin_token") ||
+      error.message.includes("checked_in_at"))
+  ) {
     console.error(
-      "Supabase arrival_time column missing. Run: alter table public.bookings add column if not exists arrival_time time;",
+      "Supabase column missing. Run the latest migration SQL (arrival_time, checkin_token, checked_in_at).",
     );
     delete row.arrival_time;
+    delete row.checkin_token;
+    delete row.checked_in_at;
     ({ data, error } = await supabase
       .from("bookings")
       .upsert(row, { onConflict: "request_key" })

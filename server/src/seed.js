@@ -77,6 +77,8 @@ export function seedBookings() {
     holdExpiresAt: null,
     margin: null,
     reason: "Demo booking seeded into the database so the map cars are real rows.",
+    checkinToken: `seed-token-${index + 1}-${slotId.toLowerCase()}`,
+    checkedInAt: null,
     createdAt: new Date().toISOString(),
   }));
 }

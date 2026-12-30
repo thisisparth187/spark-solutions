@@ -82,8 +82,38 @@ export async function resetStore() {
   addLog("A", "Demo data reset.");
 }
 
+export function expireNoShows(now = new Date()) {
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  let changed = false;
+  for (const booking of bookings) {
+    if (
+      booking.status === "confirmed" &&
+      !booking.checkedInAt &&
+      Number.isFinite(booking.latest) &&
+      nowMinutes > booking.latest &&
+      booking.arrival != null
+    ) {
+      booking.status = "cancelled";
+      changed = true;
+      addLog(
+        booking.gate,
+        `No-show auto-release: ${booking.vehicle} never checked in for ${booking.slotId}; bay freed for the waitlist.`,
+      );
+      saveBookingToSupabase(booking);
+    }
+  }
+  return changed;
+}
+
+function publicBooking(booking) {
+  if (!booking) return null;
+  const { checkinToken, ...safe } = booking;
+  return safe;
+}
+
 export function publicState() {
   expireHolds();
+  expireNoShows();
   const bySlot = new Map(
     bookings
       .filter((b) => b.status === "confirmed" || b.status === "held")
@@ -94,7 +124,7 @@ export function publicState() {
     return {
       ...slot,
       status: booking ? booking.status : "available",
-      booking,
+      booking: publicBooking(booking),
     };
   });
   const counts = {
@@ -108,7 +138,9 @@ export function publicState() {
     storage: supabase ? "supabase" : "memory",
     counts,
     slots: slotViews,
-    bookings: bookings.filter((b) => b.status === "confirmed" || b.status === "held"),
+    bookings: bookings
+      .filter((b) => b.status === "confirmed" || b.status === "held")
+      .map(publicBooking),
     log: requestLog,
   };
 }

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import cors from "cors";
 import express from "express";
 import { allocate, checkPair, suggestReplacement } from "./allocator.js";
@@ -71,6 +72,18 @@ function validateBooking(body) {
   return errors;
 }
 
+function ticketFor(booking) {
+  return {
+    bookingId: booking.id,
+    token: booking.checkinToken,
+    payload: JSON.stringify({
+      type: "spark-ticket",
+      bookingId: booking.id,
+      token: booking.checkinToken,
+    }),
+  };
+}
+
 app.post("/api/bookings", (req, res) => {
   expireHolds();
   const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival } = req.body || {};
@@ -114,6 +127,8 @@ app.post("/api/bookings", (req, res) => {
         ? new Date(Date.now() + HOLD_MINUTES * 60 * 1000).toISOString()
         : null,
     margin: result.margin,
+    checkinToken: randomBytes(24).toString("hex"),
+    checkedInAt: null,
     reason: result.reason,
     createdAt: new Date().toISOString(),
   };
@@ -122,7 +137,7 @@ app.post("/api/bookings", (req, res) => {
     gate,
     `${booking.status === "held" ? "Held" : "Booked"} ${result.slot.floorLabel} ${result.slot.code} for ${booking.vehicle} from Gate ${gate}.`,
   );
-  return res.status(201).json({ booking, slot: result.slot, state: publicState() });
+  return res.status(201).json({ booking, ticket: ticketFor(booking), slot: result.slot, state: publicState() });
 });
 
 function normalizeVehicle(value) {
@@ -279,6 +294,126 @@ app.post("/api/bookings/:id/move", (req, res) => {
   updateBooking(booking);
   addLog(booking.gate, `Volunteer moved ${booking.vehicle} from ${from} to ${slotId}.`);
   return res.json({ booking, state: publicState() });
+});
+
+
+function slotView(slotId) {
+  const slot = slots.find((candidate) => candidate.id === slotId);
+  if (!slot) return null;
+  return {
+    id: slot.id,
+    code: slot.code,
+    floorLabel: slot.floorLabel,
+    zone: slot.zone,
+    position: slot.position,
+    lane: `Zone ${slot.zone} lane ${slot.col}`,
+  };
+}
+
+function checkinResult(res, httpStatus, outcome, message, booking, gate) {
+  return res.status(httpStatus).json({
+    outcome,
+    message,
+    gate,
+    booking: booking
+      ? {
+          id: booking.id,
+          driverName: booking.driverName,
+          vehicle: booking.vehicle,
+          gate: booking.gate,
+          status: booking.status,
+          earliest: booking.earliest,
+          latest: booking.latest,
+          checkedInAt: booking.checkedInAt,
+          slot: slotView(booking.slotId),
+        }
+      : null,
+    state: publicState(),
+  });
+}
+
+function performCheckin(req, res, booking, gate) {
+  expireHolds();
+  if (!booking) {
+    return checkinResult(res, 404, "invalid", "Invalid QR. Do not allow entry.", null, gate);
+  }
+  if (booking.status === "waitlisted") {
+    return checkinResult(res, 409, "waitlisted", "Waitlisted driver. Direct them to the waiting area.", booking, gate);
+  }
+  if (booking.status === "cancelled") {
+    return checkinResult(res, 409, "cancelled", "Cancelled booking. Do not allow entry.", booking, gate);
+  }
+  if (booking.status === "expired") {
+    return checkinResult(res, 410, "expired", "Hold expired, please book again.", booking, gate);
+  }
+  if (booking.checkedInAt) {
+    addLog(gate, `Duplicate check-in attempt for ${booking.vehicle} at Gate ${gate}; already checked in.`);
+    return checkinResult(res, 409, "already", "Already checked in. Possible duplicate entry.", booking, gate);
+  }
+  const wasHold = booking.status === "held";
+  if (wasHold) {
+    booking.status = "confirmed";
+    booking.holdExpiresAt = null;
+  }
+  booking.checkedInAt = new Date().toISOString();
+  booking.checkedInGate = gate;
+  updateBooking(booking);
+  const wrongGate = booking.gate !== gate;
+  addLog(
+    gate,
+    `${wasHold ? "Hold confirmed and checked in" : "Checked in"} ${booking.vehicle} at Gate ${gate} for ${booking.slotId}${wrongGate ? ` (booked at Gate ${booking.gate}, entered at Gate ${gate})` : ""}.`,
+  );
+  return checkinResult(
+    res,
+    200,
+    "valid",
+    wasHold
+      ? "Hold confirmed. Checked in. Direct the driver to their bay."
+      : wrongGate
+        ? `Valid booking. Entered at Gate ${gate} instead of Gate ${booking.gate}; recorded. Direct the driver to their bay.`
+        : "Valid booking. Checked in. Direct the driver to their bay.",
+    booking,
+    gate,
+  );
+}
+
+app.post("/api/checkin", (req, res) => {
+  const gate = ["A", "B"].includes(req.body?.gate) ? req.body.gate : "A";
+  let payload = req.body?.payload || req.body?.code || "";
+  let bookingId = req.body?.bookingId;
+  let token = req.body?.token;
+  if (payload && typeof payload === "string") {
+    try {
+      const parsed = JSON.parse(payload);
+      bookingId = parsed.bookingId;
+      token = parsed.token;
+    } catch {
+      return checkinResult(res, 400, "invalid", "Invalid QR. Do not allow entry.", null, gate);
+    }
+  }
+  const booking = bookings.find((candidate) => candidate.id === bookingId);
+  if (!booking || !token || !booking.checkinToken) {
+    return checkinResult(res, 404, "invalid", "Invalid QR. Do not allow entry.", null, gate);
+  }
+  const given = Buffer.from(String(token));
+  const expected = Buffer.from(String(booking.checkinToken));
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return checkinResult(res, 403, "invalid", "Invalid QR. Do not allow entry.", null, gate);
+  }
+  return performCheckin(req, res, booking, gate);
+});
+
+app.post("/api/checkin/manual", (req, res) => {
+  const gate = ["A", "B"].includes(req.body?.gate) ? req.body.gate : "A";
+  const vehicle = normalizeVehicle(req.body?.vehicle);
+  if (!vehicle) {
+    return checkinResult(res, 400, "invalid", "Enter a vehicle number.", null, gate);
+  }
+  expireHolds();
+  const booking = [...bookings]
+    .reverse()
+    .find((candidate) => normalizeVehicle(candidate.vehicle) === vehicle);
+  return performCheckin(req, res, booking, gate);
 });
 
 app.post("/api/reset", async (_req, res) => {

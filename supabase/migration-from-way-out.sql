@@ -83,3 +83,8 @@ end $$;
 
 -- 7. Arrival time from the booking form.
 alter table public.bookings add column if not exists arrival_time time;
+
+-- 8. Booking ticket QR check-in.
+alter table public.bookings add column if not exists checkin_token text;
+alter table public.bookings add column if not exists checked_in_at timestamptz;
+notify pgrst, 'reload schema';

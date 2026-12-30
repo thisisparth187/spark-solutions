@@ -14,10 +14,7 @@ const emptyState = {
 
 export default function App() {
   const [page, setPage] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return window.location.pathname === "/book" || params.has("gate")
-      ? "booking"
-      : "landing";
+    return window.location.pathname === "/book" ? "booking" : "landing";
   });
   const [state, setState] = useState(emptyState);
   const [error, setError] = useState("");
@@ -73,17 +70,12 @@ export default function App() {
       setAllocated(result.booking);
       setFloor(result.slot.floor);
       setSelected(result.state.slots.find((slot) => slot.id === result.slot.id));
-      setConfirmation({ booking: result.booking, slot: result.slot });
-      setTimeout(() => {
-        setConfirmation(null);
-        setToast(
-          result.booking.status === "held"
-            ? `Slot ${result.slot.code} held for 5 minutes`
-            : `Booking confirmed · Slot ${result.slot.code}`,
-        );
-        setPage("map");
-        setTimeout(() => setToast(""), 4200);
-      }, 2800);
+      setConfirmation({ booking: result.booking, slot: result.slot, ticket: result.ticket });
+      setToast(
+        result.booking.status === "held"
+          ? `Slot ${result.slot.code} held for 5 minutes`
+          : `Booking confirmed · Slot ${result.slot.code}`,
+      );
     } catch (err) {
       if (err.data?.state) setState(err.data.state);
       setError(err.message);
@@ -186,7 +178,7 @@ export default function App() {
         <nav>
           <button type="button" onClick={() => go("landing")}>How it works</button>
           <button type="button" onClick={() => go("map")}>Live map</button>
-          <button type="button" onClick={() => go("qr")}>Gate QR</button>
+          <button type="button" onClick={() => go("checkin")}>Check-in</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
           </button>
@@ -210,7 +202,7 @@ export default function App() {
           }}
         />
       )}
-      {page === "qr" && <GateQrPanel />}
+      {page === "checkin" && <CheckinPanel onState={setState} />}
       {page === "booking" && (
         <Booking
           state={state}
@@ -240,8 +232,17 @@ export default function App() {
 }
 
 function BookingConfirmation({ confirmation, onViewMap }) {
-  const { booking, slot } = confirmation;
+  const { booking, slot, ticket } = confirmation;
   const held = booking.status === "held";
+  const [ticketImage, setTicketImage] = useState("");
+  useEffect(() => {
+    if (!ticket?.payload) return;
+    QRCode.toDataURL(ticket.payload, {
+      width: 560,
+      margin: 2,
+      color: { dark: "#000000", light: "#ffffff" },
+    }).then(setTicketImage);
+  }, [ticket?.payload]);
   return (
     <div className="confirmOverlay" role="dialog" aria-modal="true">
       <div className="confirmCard">
@@ -255,7 +256,7 @@ function BookingConfirmation({ confirmation, onViewMap }) {
         </div>
         <h2>{held ? "Slot held" : "Booking confirmed"}</h2>
         <p className="muted">
-          Slot <b>{slot.code}</b> · {slot.floorLabel} · Zone {slot.zone}
+          Lane Zone {slot.zone} · Bay <b>{slot.code}</b> · {slot.floorLabel}
           <br />
           {booking.vehicle} · Gate {booking.gate} · Departure{" "}
           {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
@@ -265,7 +266,22 @@ function BookingConfirmation({ confirmation, onViewMap }) {
           <li><span>✓</span> Tightest safe slot allocated</li>
           <li><span>✓</span> {held ? "Hold timer started" : "Gate volunteer notified"}</li>
         </ul>
-        <div className="confirmProgress"><span /></div>
+        {ticketImage && (
+          <div className="ticketQr">
+            <img src={ticketImage} alt="Your SPARK booking ticket QR code" />
+            <p>
+              <b>Your entry ticket.</b> Screenshot or save it. Show this QR
+              at the gate; the volunteer scans it to check you in.
+            </p>
+            <a
+              className="secondary small ticketDownload"
+              href={ticketImage}
+              download={`spark-ticket-${slot.code}.png`}
+            >
+              Save ticket QR
+            </a>
+          </div>
+        )}
         <button type="button" className="primary wide" onClick={onViewMap}>
           View on map
         </button>
@@ -444,86 +460,191 @@ function Login({ onLogin }) {
   );
 }
 
-function GateQrPanel() {
-  const [baseUrl, setBaseUrl] = useState(window.location.origin);
-  const [boards, setBoards] = useState({});
-  const cleanBase = baseUrl.replace(/\/$/, "");
+function CheckinPanel({ onState }) {
+  const [gate, setGate] = useState("A");
+  const [code, setCode] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  const [result, setResult] = useState(null);
+  const [scanning, setScanning] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function generate() {
-      const next = {};
-      for (const gate of ["A", "B"]) {
-        const url = `${cleanBase}/book?gate=${gate}`;
-        next[gate] = {
-          url,
-          image: await QRCode.toDataURL(url, {
-            width: 720,
-            margin: 2,
-            color: { dark: "#000000", light: "#ffffff" },
-          }),
-        };
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setScanning(false);
+  }
+
+  useEffect(() => stopCamera, []);
+
+  async function submitCheckin(action) {
+    try {
+      const data = await action();
+      setResult(data);
+      if (data.state) onState(data.state);
+    } catch (err) {
+      if (err.data?.outcome) {
+        setResult(err.data);
+        if (err.data.state) onState(err.data.state);
+      } else {
+        setResult({ outcome: "invalid", message: err.message, booking: null });
       }
-      if (!cancelled) setBoards(next);
     }
-    generate();
-    return () => {
-      cancelled = true;
-    };
-  }, [cleanBase]);
+  }
+
+  async function startCamera() {
+    if (!("BarcodeDetector" in window)) {
+      setResult({
+        outcome: "invalid",
+        message: "Camera scanning is not supported in this browser. Paste the ticket code or search by vehicle number.",
+        booking: null,
+      });
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      streamRef.current = stream;
+      setScanning(true);
+      requestAnimationFrame(async () => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        const scan = async () => {
+          if (!streamRef.current) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes.length > 0) {
+              const value = codes[0].rawValue;
+              stopCamera();
+              setCode(value);
+              await submitCheckin(() => api.checkin(value, gate));
+              return;
+            }
+          } catch {
+            // keep scanning
+          }
+          requestAnimationFrame(scan);
+        };
+        scan();
+      });
+    } catch {
+      setResult({
+        outcome: "invalid",
+        message: "Camera permission denied. Paste the ticket code or search by vehicle number.",
+        booking: null,
+      });
+    }
+  }
+
+  const tone =
+    result?.outcome === "valid"
+      ? "valid"
+      : result?.outcome === "already"
+        ? "warning"
+        : "invalid";
 
   return (
-    <section className="qrPage">
-      <div className="qrHead">
-        <div>
-          <h1>Gate QR boards</h1>
-          <p className="muted">
-            Print one board for each gate. Scanning opens the booking page
-            with that gate pre-selected. No app, no typing.
-          </p>
-        </div>
-        <label className="qrBaseUrl">
-          Website URL
-          <input
-            value={baseUrl}
-            onChange={(event) => setBaseUrl(event.target.value)}
-            placeholder="https://yourapp.com"
-          />
-          <small>Change this if the website URL changes. QR codes regenerate automatically.</small>
-        </label>
-      </div>
-
-      <div className="qrGrid">
-        {["A", "B"].map((gate) => (
-          <article className="qrBoard" key={gate}>
-            <p className="qrBoardGate">GATE {gate}</p>
-            <h2>Scan to book your parking slot</h2>
-            {boards[gate] ? (
-              <img src={boards[gate].image} alt={`QR code for Gate ${gate} parking booking`} />
-            ) : (
-              <div className="qrPlaceholder">Generating…</div>
-            )}
-            <p className="qrInstruction">
-              Point your phone camera at the QR code, fill in your details
-              and departure time, and the system will assign you a bay.
-              Please do not choose a bay yourself — park only in the bay
-              shown on your screen.
-            </p>
-            <p className="qrTypedUrl">{boards[gate]?.url}</p>
-            <div className="qrActions">
-              <a
-                className="primary small qrDownload"
-                href={boards[gate]?.image}
-                download={`spark-gate-${gate.toLowerCase()}-qr.png`}
-              >
-                Download QR
-              </a>
-              <button type="button" className="secondary small" onClick={() => window.print()}>
-                Print board
+    <section className="checkinPage">
+      <h1>Gate check-in</h1>
+      <p className="muted">
+        Scan the driver's booking ticket QR. Only a valid, unused ticket
+        checks the driver in.
+      </p>
+      <div className="checkinGrid">
+        <div className="checkinCard">
+          <label>
+            Your gate
+            <select value={gate} onChange={(event) => setGate(event.target.value)}>
+              <option value="A">Gate A</option>
+              <option value="B">Gate B</option>
+            </select>
+          </label>
+          {scanning ? (
+            <>
+              <video ref={videoRef} className="scanVideo" playsInline muted />
+              <button type="button" className="secondary wide" onClick={stopCamera}>
+                Stop camera
               </button>
-            </div>
-          </article>
-        ))}
+            </>
+          ) : (
+            <button type="button" className="primary wide" onClick={startCamera}>
+              Scan ticket QR with camera
+            </button>
+          )}
+          <label>
+            Or paste ticket code
+            <textarea
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              placeholder='{"type":"spark-ticket","bookingId":"...","token":"..."}'
+              rows={3}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary wide"
+            onClick={() => submitCheckin(() => api.checkin(code.trim(), gate))}
+          >
+            Verify ticket code
+          </button>
+          <div className="checkinDivider">Phone dead or QR not scanning?</div>
+          <label>
+            Manual check-in by vehicle number
+            <input
+              value={vehicle}
+              onChange={(event) => setVehicle(event.target.value)}
+              placeholder="MH12-AB-1234"
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary wide"
+            onClick={() => submitCheckin(() => api.checkinManual(vehicle, gate))}
+          >
+            Check in by vehicle
+          </button>
+        </div>
+
+        <div className={`checkinResult ${result ? tone : "idle"}`} aria-live="polite">
+          {!result && <p>Scan result will appear here.</p>}
+          {result && (
+            <>
+              <h2>
+                {result.outcome === "valid"
+                  ? "✓ Checked in"
+                  : result.outcome === "already"
+                    ? "⚠ Already checked in"
+                    : "✕ Do not allow entry"}
+              </h2>
+              <p>{result.message}</p>
+              {result.booking && (
+                <dl>
+                  <div><dt>Driver</dt><dd>{result.booking.driverName || "—"}</dd></div>
+                  <div><dt>Vehicle</dt><dd>{result.booking.vehicle}</dd></div>
+                  <div>
+                    <dt>Lane / Bay</dt>
+                    <dd>
+                      {result.booking.slot
+                        ? `${result.booking.slot.lane} · Bay ${result.booking.slot.code} · ${result.booking.slot.floorLabel}`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Departure</dt>
+                    <dd>
+                      {minutesToTime(result.booking.earliest)}–
+                      {minutesToTime(result.booking.latest)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -533,11 +654,7 @@ function Booking({ state, session, onBook, go, onReset }) {
   const [vehicle, setVehicle] = useState(session?.vehicle || "");
   const [driverName, setDriverName] = useState(session?.name || "");
   const [contact, setContact] = useState("");
-  const [gate, setGate] = useState(() => {
-    const fromQr = new URLSearchParams(window.location.search).get("gate");
-    if (fromQr === "A" || fromQr === "B") return fromQr;
-    return session?.role === "gate-b" ? "B" : "A";
-  });
+  const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
   const [floor, setFloor] = useState("any");
   const [arrival, setArrival] = useState("12:30");
   const [earliest, setEarliest] = useState("13:30");

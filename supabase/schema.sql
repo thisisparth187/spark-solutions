@@ -23,6 +23,8 @@ create table if not exists public.bookings (
   contact text,
   gate text not null,
   arrival_time time,
+  checkin_token text,
+  checked_in_at timestamptz,
   earliest_departure time not null,
   latest_departure time not null,
   request_type text not null check (request_type in ('hold', 'confirmed')),

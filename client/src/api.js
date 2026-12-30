@@ -28,6 +28,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ slotId }),
     }),
+  checkin: (payload, gate) =>
+    request("/api/checkin", { method: "POST", body: JSON.stringify({ payload, gate }) }),
+  checkinManual: (vehicle, gate) =>
+    request("/api/checkin/manual", { method: "POST", body: JSON.stringify({ vehicle, gate }) }),
   reset: () => request("/api/reset", { method: "POST" }),
 };
 
