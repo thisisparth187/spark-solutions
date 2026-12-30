@@ -937,3 +937,100 @@ button { cursor: pointer; }
 }
 .backButton { color: #000; }
 .searchBar { animation: none; }
+
+/* Booking form, patient-information style */
+.bookingPage {
+  background: #edf0f4;
+  min-height: calc(100vh - 73px);
+  padding: 48px 22px 64px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.bookingCard {
+  width: min(860px, 100%);
+  background: #f8f9fb;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15,23,42,.14);
+  overflow: hidden;
+  animation: fadeUp .5s ease both;
+}
+.bookingCardHead {
+  background: #fff;
+  padding: 26px 36px 22px;
+  border-bottom: 1px solid #e6e9ef;
+}
+.bookingCardHead h1 { font-size: 26px; letter-spacing: -.02em; margin: 0; }
+.bookingCardHead p { color: #6b7280; margin: 6px 0 0; }
+.bookingCardBody { padding: 28px 36px 34px; }
+.bookingCardBody h2 { font-size: 16px; margin: 0 0 20px; }
+.bookingSectionGap { margin-top: 34px !important; }
+.bookingCardBody label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1f2430;
+  margin-bottom: 20px;
+}
+.bookingCardBody .req { color: #d92d20; }
+.bookingCardBody input,
+.bookingCardBody select {
+  border: 1px solid #dde2ea;
+  border-radius: 8px;
+  background: #fdfdfe;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #1f2430;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.bookingCardBody input:focus,
+.bookingCardBody select:focus {
+  border-color: #000;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.08);
+}
+.bookingCardBody input::placeholder { color: #9aa3b2; }
+.bookingCardFoot {
+  background: #fff;
+  border-top: 1px solid #e6e9ef;
+  padding: 18px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.footNote { color: #6b7280; font-size: 13px; font-weight: 600; }
+.footActions { display: flex; gap: 12px; }
+.cancelButton {
+  background: #fff;
+  border: 1px solid #dde2ea;
+  border-radius: 8px;
+  padding: 12px 26px;
+  font-weight: 700;
+}
+.cancelButton:hover { background: #f3f5f8; }
+.saveButton {
+  background: #0b0e14;
+  color: #fff;
+  border: 1px solid #0b0e14;
+  border-radius: 8px;
+  padding: 12px 30px;
+  font-weight: 700;
+}
+.saveButton:hover { background: #1c2230; }
+@media (max-width: 700px) {
+  .bookingCardHead, .bookingCardBody, .bookingCardFoot { padding-left: 22px; padding-right: 22px; }
+  .bookingCardFoot { flex-direction: column; align-items: stretch; }
+  .footActions { flex-direction: column; }
+}
+.bookingCardBody label { display: block; }
+.bookingCardBody input,
+.bookingCardBody select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  box-sizing: border-box;
+}

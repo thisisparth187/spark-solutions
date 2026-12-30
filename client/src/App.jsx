@@ -454,93 +454,88 @@ function Booking({ state, session, onBook, go, onReset }) {
   }
 
   return (
-    <section className="bookingLayout">
+    <section className="bookingPage">
       <form
-        className="card formCard"
+        className="bookingCard"
         onSubmit={(event) => {
           event.preventDefault();
           submit("confirm");
         }}
       >
-        <h1>Book a slot</h1>
-        <p className="muted">
-          SPARK picks the tightest safe fit. Try latest departure 14:30 to see the optimisation.
-        </p>
-        <div className="twoCol">
-          <label>
-            Driver name
-            <input value={driverName} onChange={(event) => setDriverName(event.target.value)} placeholder="Driver name" />
-          </label>
-          <label>
-            Contact
-            <input value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Phone (optional)" />
-          </label>
+        <div className="bookingCardHead">
+          <h1>Driver information</h1>
+          <p>SPARK picks the tightest safe fit for your departure window.</p>
         </div>
-        <label>
-          Vehicle number
-          <input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
-        </label>
-        <div className="twoCol">
-          <label>
-            Gate
-            <select value={gate} onChange={(event) => setGate(event.target.value)}>
-              <option value="A">Gate A</option>
-              <option value="B">Gate B</option>
-            </select>
-          </label>
-          <label>
-            Floor
-            <select value={floor} onChange={(event) => setFloor(event.target.value)}>
-              <option value="any">Any floor</option>
-              <option value="G">Ground</option>
-              <option value="F1">Floor 1</option>
-              <option value="F2">Floor 2</option>
-            </select>
-          </label>
-        </div>
-        <div className="twoCol">
-          <label>
-            Earliest departure
-            <input type="time" value={earliest} onChange={(event) => setEarliest(event.target.value)} />
-          </label>
-          <label>
-            Latest departure
-            <input type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
-          </label>
-        </div>
-        <button type="submit" className="primary wide">Allocate bay</button>
-        <button type="button" className="secondary wide" onClick={() => submit("hold")}>
-          Hold bay for 5 minutes
-        </button>
-        <button type="button" className="textButton" onClick={() => go("map")}>
-          Open live map →
-        </button>
-      </form>
 
-      <aside className="card">
-        <div className="asideHead">
-          <h2>Live status</h2>
-          <span className="storageBadge">{state.storage === "supabase" ? "Supabase" : "Demo data"}</span>
+        <div className="bookingCardBody">
+          <h2>Basic information</h2>
+          <div className="twoCol">
+            <label>
+              Driver name <span className="req">*</span>
+              <input required value={driverName} onChange={(event) => setDriverName(event.target.value)} placeholder="Enter driver name" />
+            </label>
+            <label>
+              Phone
+              <input value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Enter phone" />
+            </label>
+          </div>
+          <div className="twoCol">
+            <label>
+              Vehicle number <span className="req">*</span>
+              <input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
+            </label>
+            <label>
+              Gate <span className="req">*</span>
+              <select value={gate} onChange={(event) => setGate(event.target.value)}>
+                <option value="A">Gate A</option>
+                <option value="B">Gate B</option>
+              </select>
+            </label>
+          </div>
+
+          <h2 className="bookingSectionGap">Parking details</h2>
+          <div className="twoCol">
+            <label>
+              Floor preference
+              <select value={floor} onChange={(event) => setFloor(event.target.value)}>
+                <option value="any">Any floor</option>
+                <option value="G">Ground</option>
+                <option value="F1">Floor 1</option>
+                <option value="F2">Floor 2</option>
+              </select>
+            </label>
+            <label>
+              Parking ground
+              <input value="Festival Parking Ground" readOnly />
+            </label>
+          </div>
+          <div className="twoCol">
+            <label>
+              Earliest departure <span className="req">*</span>
+              <input required type="time" value={earliest} onChange={(event) => setEarliest(event.target.value)} />
+            </label>
+            <label>
+              Latest departure <span className="req">*</span>
+              <input required type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+            </label>
+          </div>
         </div>
-        <div className="statRow compact">
-          <div><b>{state.counts.available}</b><span>Available</span></div>
-          <div><b>{state.counts.booked}</b><span>Booked</span></div>
-          <div><b>{state.counts.held}</b><span>Held</span></div>
+
+        <div className="bookingCardFoot">
+          <span className="footNote">ⓘ Fill all fields that have asterisk.</span>
+          <div className="footActions">
+            <button type="button" className="cancelButton" onClick={() => go("landing")}>
+              Cancel
+            </button>
+            <button type="button" className="cancelButton" onClick={() => submit("hold")}>
+              Hold 5 min
+            </button>
+            <button type="submit" className="saveButton">
+              Allocate bay
+            </button>
+          </div>
         </div>
-        <h3>Gate request log</h3>
-        <ul className="logList">
-          {state.log.length === 0 && <li className="muted">No requests yet.</li>}
-          {state.log.slice(0, 8).map((entry) => (
-            <li key={entry.id}>
-              <span>Gate {entry.gate}</span>
-              {entry.message}
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="textButton" onClick={onReset}>
-          Reset demo data
-        </button>
-      </aside>
+      </form>
     </section>
   );
 }
