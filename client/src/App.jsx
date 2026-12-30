@@ -428,6 +428,7 @@ function Login({ onLogin }) {
           <label>
             Vehicle number
             <input value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
+              {errors.vehicle && <small className="fieldError">{errors.vehicle}</small>}
           </label>
         )}
         <button type="submit" className="primary wide">Continue</button>
@@ -445,8 +446,28 @@ function Booking({ state, session, onBook, go, onReset }) {
   const [arrival, setArrival] = useState("12:30");
   const [earliest, setEarliest] = useState("13:30");
   const [latest, setLatest] = useState("14:30");
+  const [errors, setErrors] = useState({});
+
+  function validate() {
+    const next = {};
+    const cleanVehicle = vehicle.trim().toUpperCase().replace(/[\s-]/g, "");
+    if (!/^[A-Za-z][A-Za-z .'-]{2,}$/.test(driverName.trim()))
+      next.driverName = "Enter a valid driver name (letters only).";
+    const cleanPhone = contact.replace(/[\s-]/g, "");
+    if (cleanPhone && !/^(\+91)?[6-9][0-9]{9}$/.test(cleanPhone))
+      next.contact = "Enter a valid 10-digit phone number.";
+    if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(cleanVehicle))
+      next.vehicle = "Enter a valid vehicle number like MH12-AB-1234.";
+    if (timeToMinutes(arrival) >= timeToMinutes(earliest))
+      next.arrival = "Arrival must be before earliest departure.";
+    if (timeToMinutes(earliest) > timeToMinutes(latest))
+      next.latest = "Latest departure must be after earliest departure.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
 
   function submit(mode) {
+    if (!validate()) return;
     onBook({
       vehicle,
       driverName,
@@ -463,6 +484,7 @@ function Booking({ state, session, onBook, go, onReset }) {
   return (
     <section className="bookingPage">
       <form
+        noValidate
         className="bookingCard"
         onSubmit={(event) => {
           event.preventDefault();
@@ -480,16 +502,19 @@ function Booking({ state, session, onBook, go, onReset }) {
             <label>
               Driver name <span className="req">*</span>
               <input required value={driverName} onChange={(event) => setDriverName(event.target.value)} placeholder="Enter driver name" />
+              {errors.driverName && <small className="fieldError">{errors.driverName}</small>}
             </label>
             <label>
               Phone
               <input value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Enter phone" />
+              {errors.contact && <small className="fieldError">{errors.contact}</small>}
             </label>
           </div>
           <div className="twoCol">
             <label>
               Vehicle number <span className="req">*</span>
               <input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
+              {errors.vehicle && <small className="fieldError">{errors.vehicle}</small>}
             </label>
             <label>
               Gate <span className="req">*</span>
@@ -520,6 +545,7 @@ function Booking({ state, session, onBook, go, onReset }) {
             <label>
               Arrival time <span className="req">*</span>
               <input required type="time" value={arrival} onChange={(event) => setArrival(event.target.value)} />
+              {errors.arrival && <small className="fieldError">{errors.arrival}</small>}
             </label>
             <label>
               Earliest departure <span className="req">*</span>
@@ -530,6 +556,7 @@ function Booking({ state, session, onBook, go, onReset }) {
             <label>
               Latest departure <span className="req">*</span>
               <input required type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+              {errors.latest && <small className="fieldError">{errors.latest}</small>}
             </label>
             <label>
               Exit allowance
@@ -576,6 +603,7 @@ function SlotActions({ booking, suggestion, onConfirm, onRelease, onRevise, onMo
       <label>
         Latest
         <input type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+              {errors.latest && <small className="fieldError">{errors.latest}</small>}
       </label>
       <button
         type="button"

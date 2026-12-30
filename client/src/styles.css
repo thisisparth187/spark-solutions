@@ -1043,3 +1043,10 @@ button { cursor: pointer; }
   font-size: 13.5px;
   font-weight: 600;
 }
+.fieldError {
+  display: block;
+  color: #d92d20;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-top: 6px;
+}

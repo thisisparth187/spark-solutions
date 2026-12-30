@@ -42,11 +42,44 @@ app.get("/api/state", (_req, res) => {
   res.json(publicState());
 });
 
+const VEHICLE_PATTERN = /^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/;
+const NAME_PATTERN = /^[A-Za-z][A-Za-z .'-]{2,}$/;
+const PHONE_PATTERN = /^(\+91)?[6-9][0-9]{9}$/;
+
+function validateBooking(body) {
+  const errors = {};
+  const vehicle = normalizeVehicle(body.vehicle);
+  if (!vehicle) errors.vehicle = "Vehicle number is required.";
+  else if (!VEHICLE_PATTERN.test(vehicle))
+    errors.vehicle = "Enter a valid vehicle number like MH12-AB-1234.";
+  const driverName = String(body.driverName || "").trim();
+  if (!driverName) errors.driverName = "Driver name is required.";
+  else if (!NAME_PATTERN.test(driverName))
+    errors.driverName = "Enter a valid driver name (letters only).";
+  const contact = String(body.contact || "").replace(/[\s-]/g, "");
+  if (contact && !PHONE_PATTERN.test(contact))
+    errors.contact = "Enter a valid 10-digit phone number.";
+  if (!["A", "B"].includes(body.gate || "A")) errors.gate = "Select Gate A or Gate B.";
+  if (!["any", "G", "F1", "F2"].includes(body.floor || "any"))
+    errors.floor = "Select a valid floor.";
+  const arrival = Number(body.arrival);
+  const earliest = Number(body.earliest);
+  const latest = Number(body.latest);
+  if (!Number.isFinite(arrival)) errors.arrival = "Arrival time is required.";
+  if (Number.isFinite(arrival) && Number.isFinite(earliest) && arrival >= earliest)
+    errors.arrival = "Arrival must be before earliest departure.";
+  return errors;
+}
+
 app.post("/api/bookings", (req, res) => {
   expireHolds();
   const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival } = req.body || {};
-  if (!vehicle || !String(vehicle).trim()) {
-    return res.status(400).json({ error: "Vehicle number is required." });
+  const fieldErrors = validateBooking(req.body || {});
+  if (Object.keys(fieldErrors).length > 0) {
+    return res.status(400).json({
+      error: Object.values(fieldErrors)[0],
+      fieldErrors,
+    });
   }
   const window = parseWindow(req.body || {});
   if (window.error) return res.status(400).json({ error: window.error });
