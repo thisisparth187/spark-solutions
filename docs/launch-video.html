@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#f4f4f2;color:#111;overflow:hidden}
+.stage{width:1920px;height:1080px;position:relative;overflow:hidden;background:#f4f4f2}
+.scene{position:absolute;inset:0;padding:90px 120px;opacity:0;transform:translateY(40px);transition:all .8s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.scene.on{opacity:1;transform:none}
+h1{font-size:110px;line-height:.95;letter-spacing:-.04em;margin:0 0 28px}
+h2{font-size:84px;line-height:1;letter-spacing:-.035em;margin:0 0 24px}
+p{font-size:36px;color:#555;line-height:1.4;max-width:900px}
+.green{color:#12805c}.shot{position:absolute;right:90px;top:130px;width:980px;border-radius:28px;box-shadow:0 40px 100px rgba(0,0,0,.22);border:1px solid #ddd}
+.left{width:720px;padding-top:120px}
+.caption{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);background:#111;color:#fff;font-size:34px;font-weight:700;padding:18px 34px;border-radius:999px;max-width:1500px;text-align:center;z-index:20;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.bays{display:flex;gap:34px;margin-top:70px}.bay{width:300px;height:460px;background:#c9c9c9;border:6px solid #fff;border-radius:18px;position:relative}
+.car{position:absolute;left:70px;width:160px;height:300px;background:#171717;border-radius:70px 70px 46px 46px;transition:all 1s}
+.car:before{content:"";position:absolute;left:28px;top:70px;width:104px;height:130px;background:#444;border-radius:36px}
+.front{top:36px}.rear{top:120px;background:#666}
+.wall{height:28px;background:repeating-linear-gradient(45deg,#222 0 18px,#555 18px 36px);margin:34px 0;width:980px}
+.blocked{font-size:42px;font-weight:900;color:#d92d20;margin-top:30px}
+.chip{display:inline-block;background:#e9f9ef;color:#0b5c40;border:2px solid #12805c;padding:14px 24px;border-radius:999px;font-size:30px;font-weight:800;margin:10px 10px 0 0}
+.formula{font-size:54px;font-weight:900;background:#111;color:#fff;padding:42px 50px;border-radius:28px;width:1180px;line-height:1.35}
+.end{text-align:center;padding-top:260px}.end h1{font-size:150px}.logo{font-size:190px;font-weight:950;letter-spacing:-.06em;font-style:italic}
+</style></head><body><div class="stage" id="stage">
+<section class="scene"><h1>Festival parking<br>is <span class="green">chaos.</span></h1><div class="bays"><div class="bay"><div class="car front"></div></div><div class="bay"><div class="car rear"></div></div></div><div class="wall"></div><div class="blocked">Rear car needs to leave. Front car blocks it.</div></section>
+<section class="scene"><div class="left"><div class="logo">Spark</div><h2>Park by departure time, <span class="green">not by luck.</span></h2></div><img class="shot" src="assets/landing.png"></section>
+<section class="scene"><div class="left"><h2>Login. Pick date, arrival & departure.</h2><span class="chip">Role based access</span><span class="chip">Validated form</span></div><img class="shot" src="assets/form.png"></section>
+<section class="scene"><h2>Tightest safe fit.</h2><div class="formula">front latest + 15 min allowance<br>≤ rear earliest departure</div><p>Every front and rear pair is checked. Unsafe bays are never assigned.</p><span class="chip">Margin 15 min</span><span class="chip">No trapped cars</span></section>
+<section class="scene"><div class="left"><h2>Confirmed.<br>Ticket QR ready.</h2><p>Unique QR for every booking. Save it, show it at the gate.</p></div><img class="shot" src="assets/confirm.png"></section>
+<section class="scene"><div class="left"><h2>Your slot glows green.</h2><p>3 floors · Zones A–F · 576 bays · live map</p></div><img class="shot" src="assets/map.png"></section>
+<section class="scene"><div class="left"><h2>Revise. Release. View bookings.</h2><p>Drivers manage their slots. Admins manage the same live map.</p></div><img class="shot" src="assets/admin.png"></section>
+<section class="scene end"><div class="logo">Spark</div><h1>Park by departure time,<br><span class="green">not by luck.</span></h1><p style="margin:auto">Smart Parking Allocator · Team KataChamach</p></section>
+<div class="caption" id="cap"></div></div>
+<script>
+const scenes=[...document.querySelectorAll('.scene')];
+const times=[0,7,13,21,29,36,43,48];
+const caps=[
+[0,"Festival parking is chaos."],
+[3.5,"The rear car needs to leave. The front car blocks it."],
+[7,"Meet Spark, the smart parking allocator."],
+[10,"Park by departure time, not by luck."],
+[13,"Login, pick your date, arrival, and departure window."],
+[18,"Role based access. Only drivers can book."],
+[21,"Tightest safe fit checks every front and rear pair."],
+[25,"Fifteen minute exit allowance. Unsafe bays are never assigned."],
+[29,"Booking confirmed, with a unique ticket QR code."],
+[33,"Save it. Show it at the gate."],
+[36,"On the live map, your slot glows green."],
+[39.5,"Three floors. Five hundred seventy six bays."],
+[43,"Revise, release, or view all your bookings."],
+[46,"Admins manage the same live map."],
+[48,"No trapped cars. No gate chaos."],
+[51,"Spark. Park by departure time, not by luck."]];
+const start=performance.now();
+function tick(){
+ const t=(performance.now()-start)/1000;
+ let idx=0; times.forEach((x,i)=>{if(t>=x)idx=i});
+ scenes.forEach((s,i)=>s.classList.toggle('on',i===idx));
+ let cap=""; caps.forEach(c=>{if(t>=c[0])cap=c[1]});
+ document.getElementById('cap').textContent=cap;
+ if(t<55)requestAnimationFrame(tick);
+}
+tick();
+</script></body></html>
