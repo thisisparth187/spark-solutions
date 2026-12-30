@@ -18,14 +18,14 @@ export async function initStore() {
     return;
   }
   try {
-    const rows = await loadBookingsFromSupabase();
-    if (rows && rows.length > 0) {
-      bookings = rows;
-      console.log(`Loaded ${rows.length} bookings from Supabase.`);
-    } else {
-      for (const booking of bookings) await saveBookingToSupabase(booking);
-      console.log("Seeded Supabase with demo bookings.");
-    }
+    const rows = (await loadBookingsFromSupabase()) || [];
+    const existingIds = new Set(rows.map((row) => row.id));
+    const missingSeed = seedBookings().filter((booking) => !existingIds.has(booking.id));
+    for (const booking of missingSeed) await saveBookingToSupabase(booking);
+    bookings = [...rows, ...missingSeed];
+    console.log(
+      `Loaded ${rows.length} bookings from Supabase; seeded ${missingSeed.length} demo cars into the database.`,
+    );
   } catch (error) {
     console.error("Supabase load failed, using seed data:", error.message);
   }

@@ -52,9 +52,22 @@ const seed = [
   ["F2-B44", "MH12-KK-4422", "B", 930, 990],
 ];
 
+const driverNames = [
+  "Aarav Patil", "Sneha Deshmukh", "Rohan Jadhav", "Priya Nair", "Kunal Shinde",
+  "Ananya Rao", "Vikram Mane", "Isha Kulkarni", "Aditya Pawar", "Meera Joshi",
+  "Nikhil Chavan", "Sara Khan", "Omkar Bhosale", "Tanvi More", "Arjun Gaikwad",
+  "Kavya Reddy", "Sahil Shaikh", "Rutuja Kadam", "Varun Iyer", "Pooja Verma",
+  "Harsh Thakur", "Neha Gupta", "Yashraj Singh", "Divya Menon", "Pranav Kale",
+  "Shruti Patil", "Akash Yadav", "Mansi Desai", "Rahul Mehta", "Sana Sheikh",
+  "Tejas Naik", "Vaishnavi Rao", "Karan Malhotra", "Aishwarya Pillai", "Naman Jain",
+  "Riya Sharma", "Siddharth Bose", "Gauri Kulkarni", "Manav Kapoor", "Anjali Mishra",
+];
+
 export function seedBookings() {
   return seed.map(([slotId, vehicle, gate, earliest, latest], index) => ({
     id: `seed-${index + 1}`,
+    driverName: driverNames[index % driverNames.length],
+    contact: `98${String(10000000 + index * 137913).slice(0, 8)}`,
     vehicle,
     gate,
     slotId,
@@ -63,7 +76,7 @@ export function seedBookings() {
     status: "confirmed",
     holdExpiresAt: null,
     margin: null,
-    reason: "Seed booking from demo data.",
+    reason: "Demo booking seeded into the database so the map cars are real rows.",
     createdAt: new Date().toISOString(),
   }));
 }

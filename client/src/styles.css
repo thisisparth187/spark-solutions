@@ -517,3 +517,115 @@ button { cursor: pointer; }
   background: rgba(255,255,255,.35);
 }
 .specialChip.ev { color: #365314; border-color: #65a30d; }
+
+/* Zomato-style booking confirmation */
+.confirmOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(255,255,255,.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  animation: fadeUp .35s ease both;
+}
+.confirmCard {
+  width: min(430px, 100%);
+  text-align: center;
+  background: #fff;
+  border: 1px solid #eeeeee;
+  border-radius: 24px;
+  padding: 38px 34px 32px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.14);
+  animation: popupIn .45s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.confirmCard h2 { font-size: 32px; letter-spacing: -.03em; margin: 22px 0 10px; }
+.confirmRings {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(101,163,13,.35);
+  animation: ringPulse 1.6s ease-out infinite;
+}
+.ring2 { animation-delay: .45s; }
+@keyframes ringPulse {
+  from { transform: scale(.72); opacity: 1; }
+  to { transform: scale(1.18); opacity: 0; }
+}
+.confirmCheck { width: 96px; height: 96px; }
+.confirmCheck circle {
+  fill: #65a30d;
+  stroke: #65a30d;
+  stroke-width: 3;
+  stroke-dasharray: 264;
+  stroke-dashoffset: 264;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: drawCircle .7s ease forwards;
+}
+.confirmCheck path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: drawCheck .45s .55s ease forwards;
+}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+@keyframes drawCheck { to { stroke-dashoffset: 0; } }
+.confirmSteps {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  text-align: left;
+}
+.confirmSteps li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid #f0f0f0;
+  font-weight: 600;
+  opacity: 0;
+  animation: fadeUp .45s ease forwards;
+}
+.confirmSteps li:nth-child(1) { animation-delay: .55s; }
+.confirmSteps li:nth-child(2) { animation-delay: .95s; }
+.confirmSteps li:nth-child(3) { animation-delay: 1.35s; }
+.confirmSteps span {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #000; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex: 0 0 24px;
+}
+.confirmProgress {
+  height: 5px;
+  background: #eeeeee;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.confirmProgress span {
+  display: block;
+  height: 100%;
+  background: #65a30d;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: confirmBar 2.8s linear forwards;
+}
+@keyframes confirmBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

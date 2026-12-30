@@ -26,6 +26,7 @@ export default function App() {
   const [allocated, setAllocated] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
   const [toast, setToast] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -58,13 +59,17 @@ export default function App() {
       setAllocated(result.booking);
       setFloor(result.slot.floor);
       setSelected(result.state.slots.find((slot) => slot.id === result.slot.id));
-      setToast(
-        result.booking.status === "held"
-          ? `Slot ${result.slot.code} held for 5 minutes`
-          : `Booking confirmed · Slot ${result.slot.code}`,
-      );
-      setPage("map");
-      setTimeout(() => setToast(""), 4200);
+      setConfirmation({ booking: result.booking, slot: result.slot });
+      setTimeout(() => {
+        setConfirmation(null);
+        setToast(
+          result.booking.status === "held"
+            ? `Slot ${result.slot.code} held for 5 minutes`
+            : `Booking confirmed · Slot ${result.slot.code}`,
+        );
+        setPage("map");
+        setTimeout(() => setToast(""), 4200);
+      }, 2800);
     } catch (err) {
       if (err.data?.state) setState(err.data.state);
       setError(err.message);
@@ -200,7 +205,51 @@ export default function App() {
         />
       )}
 
+      {confirmation && (
+        <BookingConfirmation
+          confirmation={confirmation}
+          onViewMap={() => {
+            setConfirmation(null);
+            setPage("map");
+          }}
+        />
+      )}
     </main>
+  );
+}
+
+function BookingConfirmation({ confirmation, onViewMap }) {
+  const { booking, slot } = confirmation;
+  const held = booking.status === "held";
+  return (
+    <div className="confirmOverlay" role="dialog" aria-modal="true">
+      <div className="confirmCard">
+        <div className="confirmRings">
+          <span className="ring ring1" />
+          <span className="ring ring2" />
+          <svg className="confirmCheck" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r="42" />
+            <path d="M30 50 L43 63 L68 36" />
+          </svg>
+        </div>
+        <h2>{held ? "Slot held" : "Booking confirmed"}</h2>
+        <p className="muted">
+          Slot <b>{slot.code}</b> · {slot.floorLabel} · Zone {slot.zone}
+          <br />
+          {booking.vehicle} · Gate {booking.gate} · Departure{" "}
+          {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
+        </p>
+        <ul className="confirmSteps">
+          <li><span>✓</span> Request received at Gate {booking.gate}</li>
+          <li><span>✓</span> Tightest safe slot allocated</li>
+          <li><span>✓</span> {held ? "Hold timer started" : "Gate volunteer notified"}</li>
+        </ul>
+        <div className="confirmProgress"><span /></div>
+        <button type="button" className="primary wide" onClick={onViewMap}>
+          View on map
+        </button>
+      </div>
+    </div>
   );
 }
 
