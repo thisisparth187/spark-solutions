@@ -13,6 +13,8 @@ fit, so roomier lanes stay free. If no front bay is safe, SPARK opens an
 empty lane and assigns the rear bay first. SPARK never assigns a slot that
 traps another car.
 
+Full product requirements: [docs/PRD.md](docs/PRD.md)
+
 ## Features
 
 - Landing page with live available / booked / held counts
