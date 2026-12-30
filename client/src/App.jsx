@@ -194,7 +194,6 @@ export default function App() {
         <nav>
           <button type="button" onClick={() => go("landing")}>How it works</button>
           <button type="button" onClick={() => go("map")}>Live map</button>
-          <button type="button" onClick={() => go("checkin")}>Check-in</button>
           <button type="button" onClick={() => go("admin")}>Admin</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
@@ -232,7 +231,6 @@ export default function App() {
           }}
         />
       )}
-      {page === "checkin" && <CheckinPanel onState={setState} />}
       {page === "admin" && (
         <AdminPanel state={state} onState={setState} go={go} />
       )}
@@ -625,200 +623,9 @@ function Login({ onLogin }) {
   );
 }
 
-function CheckinPanel({ onState }) {
-  const [gate, setGate] = useState("A");
-  const [code, setCode] = useState("");
-  const [vehicle, setVehicle] = useState("");
-  const [result, setResult] = useState(null);
-  const [scanning, setScanning] = useState(false);
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-
-  function stopCamera() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-    setScanning(false);
-  }
-
-  useEffect(() => stopCamera, []);
-
-  async function submitCheckin(action) {
-    try {
-      const data = await action();
-      setResult(data);
-      if (data.state) onState(data.state);
-    } catch (err) {
-      if (err.data?.outcome) {
-        setResult(err.data);
-        if (err.data.state) onState(err.data.state);
-      } else {
-        setResult({ outcome: "invalid", message: err.message, booking: null });
-      }
-    }
-  }
-
-  async function startCamera() {
-    if (!("BarcodeDetector" in window)) {
-      setResult({
-        outcome: "invalid",
-        message: "Camera scanning is not supported in this browser. Paste the ticket code or search by vehicle number.",
-        booking: null,
-      });
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      streamRef.current = stream;
-      setScanning(true);
-      requestAnimationFrame(async () => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        const scan = async () => {
-          if (!streamRef.current) return;
-          try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes.length > 0) {
-              const value = codes[0].rawValue;
-              stopCamera();
-              setCode(value);
-              await submitCheckin(() => api.checkin(value, gate));
-              return;
-            }
-          } catch {
-            // keep scanning
-          }
-          requestAnimationFrame(scan);
-        };
-        scan();
-      });
-    } catch {
-      setResult({
-        outcome: "invalid",
-        message: "Camera permission denied. Paste the ticket code or search by vehicle number.",
-        booking: null,
-      });
-    }
-  }
-
-  const tone =
-    result?.outcome === "valid"
-      ? "valid"
-      : result?.outcome === "already"
-        ? "warning"
-        : "invalid";
-
-  return (
-    <section className="checkinPage">
-      <h1>Gate check-in</h1>
-      <p className="muted">
-        Scan the driver's booking ticket QR. Only a valid, unused ticket
-        checks the driver in.
-      </p>
-      <div className="checkinGrid">
-        <div className="checkinCard">
-          <label>
-            Your gate
-            <select value={gate} onChange={(event) => setGate(event.target.value)}>
-              <option value="A">Gate A</option>
-              <option value="B">Gate B</option>
-            </select>
-          </label>
-          {scanning ? (
-            <>
-              <video ref={videoRef} className="scanVideo" playsInline muted />
-              <button type="button" className="secondary wide" onClick={stopCamera}>
-                Stop camera
-              </button>
-            </>
-          ) : (
-            <button type="button" className="primary wide" onClick={startCamera}>
-              Scan ticket QR with camera
-            </button>
-          )}
-          <label>
-            Or paste ticket code
-            <textarea
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              placeholder='{"type":"spark-ticket","bookingId":"...","token":"..."}'
-              rows={3}
-            />
-          </label>
-          <button
-            type="button"
-            className="secondary wide"
-            onClick={() => submitCheckin(() => api.checkin(code.trim(), gate))}
-          >
-            Verify ticket code
-          </button>
-          <div className="checkinDivider">Phone dead or QR not scanning?</div>
-          <label>
-            Manual check-in by vehicle number
-            <input
-              value={vehicle}
-              onChange={(event) => setVehicle(event.target.value)}
-              placeholder="MH12-AB-1234"
-            />
-          </label>
-          <button
-            type="button"
-            className="secondary wide"
-            onClick={() => submitCheckin(() => api.checkinManual(vehicle, gate))}
-          >
-            Check in by vehicle
-          </button>
-        </div>
-
-        <div className={`checkinResult ${result ? tone : "idle"}`} aria-live="polite">
-          {!result && <p>Scan result will appear here.</p>}
-          {result && (
-            <>
-              <h2>
-                {result.outcome === "valid"
-                  ? "✓ Checked in"
-                  : result.outcome === "already"
-                    ? "⚠ Already checked in"
-                    : "✕ Do not allow entry"}
-              </h2>
-              <p>{result.message}</p>
-              {result.booking && (
-                <dl>
-                  <div><dt>Driver</dt><dd>{result.booking.driverName || "—"}</dd></div>
-                  <div><dt>Vehicle</dt><dd>{result.booking.vehicle}</dd></div>
-                  <div>
-                    <dt>Lane / Bay</dt>
-                    <dd>
-                      {result.booking.slot
-                        ? `${result.booking.slot.lane} · Bay ${result.booking.slot.code} · ${result.booking.slot.floorLabel}`
-                        : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Departure</dt>
-                    <dd>
-                      {minutesToTime(result.booking.earliest)}–
-                      {minutesToTime(result.booking.latest)}
-                    </dd>
-                  </div>
-                </dl>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function AdminPanel({ state, onState, go }) {
   const [floor, setFloor] = useState("G");
   const [selected, setSelected] = useState(null);
-  const [moveMode, setMoveMode] = useState(false);
   const [message, setMessage] = useState("");
   const booking = selected?.booking || null;
 
@@ -828,28 +635,10 @@ function AdminPanel({ state, onState, go }) {
     const result = await api.adminRemove(booking.id);
     onState(result.state);
     setSelected(null);
-    setMoveMode(false);
     setMessage(`Removed ${booking.vehicle} from ${selected.code}.`);
   }
 
-  async function handleSelect(slot) {
-    if (moveMode && booking) {
-      if (slot.booking) {
-        setMessage("That bay is occupied. Click an empty bay to move the car.");
-        return;
-      }
-      try {
-        const result = await api.move(booking.id, slot.id);
-        onState(result.state);
-        setFloor(slot.floor);
-        setSelected(result.state.slots.find((candidate) => candidate.id === slot.id));
-        setMoveMode(false);
-        setMessage(`Moved ${booking.vehicle} to ${slot.floorLabel} ${slot.code}.`);
-      } catch (err) {
-        setMessage(err.message);
-      }
-      return;
-    }
+  function handleSelect(slot) {
     setSelected(slot);
     setMessage("");
   }
@@ -860,8 +649,7 @@ function AdminPanel({ state, onState, go }) {
         <div>
           <h1>Admin panel</h1>
           <p className="muted">
-            Click any car to see its booking. Move it to an empty bay or
-            remove the booking.
+            Click any car to see its booking or remove the booking.
           </p>
         </div>
         <div className="adminStats">
@@ -871,13 +659,6 @@ function AdminPanel({ state, onState, go }) {
           <span><b>{state.counts.total}</b> total</span>
         </div>
       </div>
-      {moveMode && booking && (
-        <div className="adminMoveBanner">
-          Moving {booking.vehicle} from {selected.code}. Click any empty bay
-          on the map to place the car there.
-          <button type="button" onClick={() => setMoveMode(false)}>Cancel move</button>
-        </div>
-      )}
       {message && <div className="adminMessage">{message}</div>}
       <div className="adminLayout">
         <div className="adminMap">
@@ -892,9 +673,6 @@ function AdminPanel({ state, onState, go }) {
           >
             {booking && (
               <div className="adminPopupActions">
-                <button type="button" className="adminMoveButton" onClick={() => setMoveMode(true)}>
-                  Move car
-                </button>
                 <button type="button" className="adminRemoveButton" onClick={removeBooking}>
                   Remove booking
                 </button>
@@ -928,18 +706,12 @@ function AdminPanel({ state, onState, go }) {
               </dl>
               {booking.reason && <p className="adminReason">{booking.reason}</p>}
               <div className="adminActions">
-                <button type="button" className="adminMoveButton" onClick={() => setMoveMode(true)}>
-                  Move car to another slot
-                </button>
                 <button type="button" className="adminRemoveButton" onClick={removeBooking}>
                   Remove booking
                 </button>
               </div>
             </>
           )}
-          <button type="button" className="secondary wide" onClick={() => go("checkin")}>
-            Open gate check-in
-          </button>
         </aside>
       </div>
     </section>
