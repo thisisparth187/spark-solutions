@@ -43,7 +43,9 @@ export function toRow(booking) {
     vehicle_id: booking.vehicle,
     contact: booking.contact || null,
     gate: booking.gate.startsWith("Gate") ? booking.gate : `Gate ${booking.gate}`,
-    arrival_time: booking.arrival != null ? minutesToDbTime(booking.arrival) : null,
+    ...(booking.arrival != null
+      ? { arrival_time: minutesToDbTime(booking.arrival) }
+      : {}),
     earliest_departure: minutesToDbTime(booking.earliest),
     latest_departure: minutesToDbTime(booking.latest),
     request_type: booking.status === "held" ? "hold" : "confirmed",
@@ -91,11 +93,24 @@ export async function loadBookingsFromSupabase() {
 
 export async function saveBookingToSupabase(booking) {
   if (!supabase) return;
-  const { data, error } = await supabase
+  let row = toRow(booking);
+  let { data, error } = await supabase
     .from("bookings")
-    .upsert(toRow(booking), { onConflict: "request_key" })
+    .upsert(row, { onConflict: "request_key" })
     .select("booking_id")
     .single();
+  if (error && error.message.includes("arrival_time")) {
+    // Column not added yet: save without arrival instead of failing.
+    console.error(
+      "Supabase arrival_time column missing. Run: alter table public.bookings add column if not exists arrival_time time;",
+    );
+    delete row.arrival_time;
+    ({ data, error } = await supabase
+      .from("bookings")
+      .upsert(row, { onConflict: "request_key" })
+      .select("booking_id")
+      .single());
+  }
   if (error) {
     console.error("Supabase booking save failed:", error.message);
     return false;
