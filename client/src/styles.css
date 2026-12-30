@@ -1560,3 +1560,7 @@ button { cursor: pointer; }
 .tandemCaption span{color:#53b1fd;font-size:13px;font-weight:900;letter-spacing:.16em}
 .tandemCaption b{display:block;font-size:28px;line-height:1.25;margin:8px 0}
 .tandemCaption p{color:#d0d5dd;margin:0;line-height:1.55}
+
+/* Hide scrollbar, scrolling still works */
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
