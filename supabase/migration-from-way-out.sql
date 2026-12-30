@@ -51,3 +51,13 @@ alter table public.config    enable row level security;
 alter table public.bookings  enable row level security;
 alter table public.alerts    enable row level security;
 alter table public.audit_log enable row level security;
+
+-- 5. Table privileges for the backend role. RLS bypass alone is not
+--    enough: without grants, PostgREST returns
+--    "permission denied for table bookings".
+grant usage on schema public to service_role;
+grant all privileges on table public.config to service_role;
+grant all privileges on table public.bookings to service_role;
+grant all privileges on table public.alerts to service_role;
+grant all privileges on table public.audit_log to service_role;
+grant all privileges on all sequences in schema public to service_role;
