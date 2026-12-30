@@ -442,6 +442,7 @@ function Booking({ state, session, onBook, go, onReset }) {
   const [contact, setContact] = useState("");
   const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
   const [floor, setFloor] = useState("any");
+  const [arrival, setArrival] = useState("12:30");
   const [earliest, setEarliest] = useState("13:30");
   const [latest, setLatest] = useState("14:30");
 
@@ -453,6 +454,7 @@ function Booking({ state, session, onBook, go, onReset }) {
       gate,
       floor,
       mode,
+      arrival: timeToMinutes(arrival),
       earliest: timeToMinutes(earliest),
       latest: timeToMinutes(latest),
     });
@@ -516,12 +518,22 @@ function Booking({ state, session, onBook, go, onReset }) {
           </div>
           <div className="twoCol">
             <label>
+              Arrival time <span className="req">*</span>
+              <input required type="time" value={arrival} onChange={(event) => setArrival(event.target.value)} />
+            </label>
+            <label>
               Earliest departure <span className="req">*</span>
               <input required type="time" value={earliest} onChange={(event) => setEarliest(event.target.value)} />
             </label>
+          </div>
+          <div className="twoCol">
             <label>
               Latest departure <span className="req">*</span>
               <input required type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+            </label>
+            <label>
+              Exit allowance
+              <input value="15 minutes safety margin" readOnly />
             </label>
           </div>
         </div>
@@ -531,9 +543,6 @@ function Booking({ state, session, onBook, go, onReset }) {
           <div className="footActions">
             <button type="button" className="cancelButton" onClick={() => go("landing")}>
               Cancel
-            </button>
-            <button type="button" className="cancelButton" onClick={() => submit("hold")}>
-              Hold 5 min
             </button>
             <button type="submit" className="saveButton">
               Allocate bay

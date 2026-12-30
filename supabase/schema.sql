@@ -22,6 +22,7 @@ create table if not exists public.bookings (
   vehicle_id text not null,
   contact text,
   gate text not null,
+  arrival_time time,
   earliest_departure time not null,
   latest_departure time not null,
   request_type text not null check (request_type in ('hold', 'confirmed')),

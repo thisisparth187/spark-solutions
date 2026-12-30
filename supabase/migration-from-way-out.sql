@@ -80,3 +80,6 @@ begin
       constraint_row.table_name, constraint_row.conname);
   end loop;
 end $$;
+
+-- 7. Arrival time from the booking form.
+alter table public.bookings add column if not exists arrival_time time;

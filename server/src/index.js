@@ -44,7 +44,7 @@ app.get("/api/state", (_req, res) => {
 
 app.post("/api/bookings", (req, res) => {
   expireHolds();
-  const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any" } = req.body || {};
+  const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival } = req.body || {};
   if (!vehicle || !String(vehicle).trim()) {
     return res.status(400).json({ error: "Vehicle number is required." });
   }
@@ -72,6 +72,7 @@ app.post("/api/bookings", (req, res) => {
     contact: contact ? String(contact).trim() : null,
     gate,
     slotId: result.slot.id,
+    arrival: Number.isFinite(Number(arrival)) ? Number(arrival) : null,
     earliest: window.earliest,
     latest: window.latest,
     status: mode === "hold" ? "held" : "confirmed",
