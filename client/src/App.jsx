@@ -57,6 +57,15 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  useEffect(() => {
+    if (!allocated) return;
+    const current = state.bookings.find((booking) => booking.id === allocated.id);
+    if (current && current.slotId !== allocated.slotId) {
+      setAllocated((previous) => ({ ...previous, slotId: current.slotId }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.bookings]);
+
   function go(nextPage) {
     setError("");
     setPage(nextPage);
@@ -122,8 +131,15 @@ export default function App() {
       setState(result.state);
       setFloor(suggestion.toSlot.floor);
       setSelected(result.state.slots.find((slot) => slot.id === suggestion.toSlot.id));
+      setAllocated((current) =>
+        current && current.id === suggestion.bookingId
+          ? { ...current, slotId: suggestion.toSlot.id }
+          : current,
+      );
       setSuggestion(null);
       setError("");
+      setToast(`Moved to Slot ${suggestion.toSlot.code}`);
+      setTimeout(() => setToast(""), 4200);
     } catch (err) {
       setError(err.message);
     }
