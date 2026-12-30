@@ -24,7 +24,6 @@ export default function App() {
   const [floor, setFloor] = useState("G");
   const [selected, setSelected] = useState(null);
   const [allocated, setAllocated] = useState(null);
-  const [popup, setPopup] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
 
   const refresh = useCallback(async () => {
@@ -58,7 +57,7 @@ export default function App() {
       setAllocated(result.booking);
       setFloor(result.slot.floor);
       setSelected(result.state.slots.find((slot) => slot.id === result.slot.id));
-      setPopup({ booking: result.booking, slot: result.slot });
+      setPage("map");
     } catch (err) {
       if (err.data?.state) setState(err.data.state);
       setError(err.message);
@@ -138,7 +137,6 @@ export default function App() {
         <button type="button" className="backButton" onClick={() => go("booking")}>
           ← Booking
         </button>
-        {popup && <AllocationPopup popup={popup} onClose={() => setPopup(null)} />}
       </main>
     );
   }
@@ -190,16 +188,6 @@ export default function App() {
         />
       )}
 
-      {popup && (
-        <AllocationPopup
-          popup={popup}
-          onClose={() => setPopup(null)}
-          onViewMap={() => {
-            setPopup(null);
-            go("map");
-          }}
-        />
-      )}
     </main>
   );
 }
@@ -442,33 +430,3 @@ function SlotActions({ booking, suggestion, onConfirm, onRelease, onRevise, onMo
   );
 }
 
-function AllocationPopup({ popup, onClose, onViewMap }) {
-  const { booking, slot } = popup;
-  return (
-    <div className="modalBackdrop" role="presentation" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
-        <p className="eyebrow">{booking.status === "held" ? "SLOT HELD" : "SLOT ALLOCATED"}</p>
-        <h2>Slot {slot.code} allocated</h2>
-        <p className="muted">
-          {slot.floorLabel} · Zone {slot.zone} · {slot.position === "front" ? "Front bay" : "Rear bay"}
-          <br />
-          {booking.vehicle} · Gate {booking.gate} · Departure {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
-        </p>
-        <p>{booking.reason}</p>
-        <p className="muted">
-          Directions: Enter Gate {booking.gate} → central aisle → Zone {slot.zone}, Row {slot.row}.
-        </p>
-        <div className="heroActions">
-          {onViewMap && (
-            <button type="button" className="primary" onClick={onViewMap}>
-              View on map
-            </button>
-          )}
-          <button type="button" className="secondary" onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

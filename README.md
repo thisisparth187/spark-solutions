@@ -20,8 +20,8 @@ traps another car.
 - Slot booking with vehicle number, gate, floor preference and departure window
 - Full-screen explorable parking map like Google Maps: drag to pan, scroll or
   pinch to zoom, floating search bar, floor picker, legend and bottom sheet
-- BookMyShow-style slot layout: 64 slots per floor, Zone A and Zone B, central
-  aisle, wall between the middle rows, entry/exit direction bars
+- BookMyShow-style slot layout: 128 slots per floor, Zones A-D around a central
+  cross aisle, wall between the middle rows of each zone, entry/exit bars
 - Monochrome Uber-style design. Booked bays show a top-view car, allocated bay
   is highlighted green, held bay has a dashed outline
 - Allocation popup, e.g. "Slot A11 allocated", with reason and directions

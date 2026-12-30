@@ -66,7 +66,7 @@ export default function ParkingMap({
   const pointers = useRef(new Map());
   const moved = useRef(0);
   const lastDist = useRef(0);
-  const [view, setView] = useState({ scale: 0.72, tx: -70, ty: -46 });
+  const [view, setView] = useState({ scale: 0.52, tx: -110, ty: -80 });
 
   const floorSlots = state.slots.filter((slot) => slot.floor === floor);
   const freeCount = (floorId) =>
@@ -171,6 +171,22 @@ export default function ParkingMap({
             selectedId={selected?.id}
             onSelect={selectSlot}
           />
+          <div className="crossAisle">CENTRAL CROSS AISLE →</div>
+          <Zone
+            title="ZONE C"
+            slots={floorSlots.filter((slot) => slot.zone === "C")}
+            allocatedId={allocatedId}
+            selectedId={selected?.id}
+            onSelect={selectSlot}
+          />
+          <div className="aisle">CENTRAL AISLE</div>
+          <Zone
+            title="ZONE D"
+            slots={floorSlots.filter((slot) => slot.zone === "D")}
+            allocatedId={allocatedId}
+            selectedId={selected?.id}
+            onSelect={selectSlot}
+          />
         </div>
         <div className="mapRoad bottom">
           <span>← EXIT</span>
@@ -201,7 +217,7 @@ export default function ParkingMap({
         <button type="button" onClick={() => zoom(0.8)} aria-label="Zoom out">−</button>
         <button
           type="button"
-          onClick={() => setView({ scale: 0.72, tx: -70, ty: -46 })}
+          onClick={() => setView({ scale: 0.52, tx: -110, ty: -80 })}
           aria-label="Recenter"
         >
           ◎

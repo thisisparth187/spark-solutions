@@ -194,11 +194,11 @@ button { cursor: pointer; }
 .mapWorld {
   position: absolute;
   left: 0; top: 0;
-  width: 1120px;
-  height: 780px;
+  width: 1720px;
+  height: 1320px;
   transform-origin: 0 0;
   background: linear-gradient(180deg,#cecece,#c0c0c0);
-  padding: 86px 70px;
+  padding: 92px 80px;
 }
 .mapRoad {
   position: absolute; left: 0; right: 0; height: 58px;
@@ -209,7 +209,19 @@ button { cursor: pointer; }
 }
 .mapRoad.top { top: 0; border-bottom: 2px dashed rgba(255,255,255,.9); }
 .mapRoad.bottom { bottom: 0; border-top: 2px dashed rgba(255,255,255,.9); }
-.mapBoard { display: grid; grid-template-columns: 1fr 58px 1fr; gap: 18px; height: 100%; }
+.mapBoard {
+  display: grid;
+  grid-template-columns: 1fr 58px 1fr;
+  grid-template-rows: auto 56px auto;
+  gap: 18px;
+}
+.crossAisle {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .36em;
+  border-top: 2px dashed rgba(255,255,255,.75);
+  border-bottom: 2px dashed rgba(255,255,255,.75);
+}
 .zoneLabel { text-align: center; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .2em; margin-bottom: 10px; }
 .slotGrid { display: grid; grid-template-columns: repeat(8, 1fr); }
 .aisle {
