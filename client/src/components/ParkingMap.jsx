@@ -164,7 +164,8 @@ export default function ParkingMap({
     if (event.target.closest(".mapUi") || event.target.closest(".slotPopup")) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     moved.current = 0;
-    mapRef.current.setPointerCapture(event.pointerId);
+    // Do not capture yet: capturing on pointerdown steals the click from
+    // the bay button, so the slot card would never reopen.
   }
 
   function onPointerMove(event) {
@@ -175,6 +176,9 @@ export default function ParkingMap({
       const dx = event.clientX - prev.x;
       const dy = event.clientY - prev.y;
       moved.current += Math.abs(dx) + Math.abs(dy);
+      if (moved.current > 6 && !mapRef.current.hasPointerCapture(event.pointerId)) {
+        mapRef.current.setPointerCapture(event.pointerId);
+      }
       setView((current) => ({ ...current, tx: current.tx + dx, ty: current.ty + dy }));
     } else if (pointers.current.size === 2) {
       const pts = [...pointers.current.values()];
@@ -265,6 +269,7 @@ export default function ParkingMap({
         </div>
         {selected && popupPos && (
           <div
+            key={selected.id}
             className="slotPopup"
             style={{ left: popupPos.x, top: popupPos.y }}
             onPointerDown={(event) => event.stopPropagation()}
