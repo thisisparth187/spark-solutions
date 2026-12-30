@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, minutesToTime, timeToMinutes } from "./api.js";
 import ParkingMap from "./components/ParkingMap.jsx";
 import { heroCarImage } from "./assets/heroCar.js";
@@ -28,6 +28,13 @@ export default function App() {
   const [suggestion, setSuggestion] = useState(null);
   const [toast, setToast] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -161,7 +168,7 @@ export default function App() {
 
   return (
     <main>
-      <header className="siteHeader">
+      <header className={`siteHeader ${scrolled ? "island" : ""}`}>
         <button type="button" className="logo" onClick={() => go("landing")}>
           SPARK
         </button>
@@ -254,6 +261,67 @@ function BookingConfirmation({ confirmation, onViewMap }) {
   );
 }
 
+function RollingNumber({ value, active }) {
+  const digits = String(value).split("");
+  return (
+    <span className="rollingNumber" aria-label={String(value)}>
+      {digits.map((digit, index) => (
+        <span className="digitWindow" key={index}>
+          <span
+            className="digitColumn"
+            style={{
+              transform: `translateY(-${active ? Number(digit) : 0}em)`,
+              transitionDelay: `${index * 120}ms`,
+            }}
+          >
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+              <span key={n}>{n}</span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function StatsStrip({ state }) {
+  const ref = useRef(null);
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setActive(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const stats = [
+    [state.counts.available, "Slots available"],
+    [state.counts.booked, "Cars parked"],
+    [576, "Total slots"],
+    [15, "Minute safety margin"],
+  ];
+  return (
+    <section className="statsStrip" ref={ref}>
+      {stats.map(([value, label]) => (
+        <div className="statItem" key={label}>
+          <b>
+            <RollingNumber value={value} active={active} />
+          </b>
+          <span>{label}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Landing({ state, go }) {
   return (
     <>
@@ -266,35 +334,17 @@ function Landing({ state, go }) {
             slot, so no driver gets trapped behind another car.
           </p>
 
-          <div className="heroSearch">
-            <label>
-              Park at
-              <input value="Festival Parking Ground · Gate A / Gate B" readOnly />
-            </label>
-            <div className="twoCol">
-              <label>
-                Departure from
-                <input type="time" defaultValue="13:30" />
-              </label>
-              <label>
-                Departure by
-                <input type="time" defaultValue="14:30" />
-              </label>
-            </div>
-            <button type="button" className="primary wide heroCta" onClick={() => go("booking")}>
-              Find my parking slot
+          <div className="heroActions">
+            <button type="button" className="primary heroCta" onClick={() => go("booking")}>
+              Book a slot
             </button>
-            <button type="button" className="textButton" onClick={() => go("map")}>
-              Or explore the live map →
+            <button type="button" className="secondary heroCta" onClick={() => go("map")}>
+              Explore live map
             </button>
           </div>
-
-          <div className="statRow">
-            <div><b>{state.counts.available}</b><span>Slots available</span></div>
-            <div><b>{state.counts.booked}</b><span>Cars parked</span></div>
-            <div><b>576</b><span>Total slots</span></div>
-            <div><b>15 min</b><span>Safety margin</span></div>
-          </div>
+          <p className="heroNote">
+            3 floors · Zones A–F · Gate A and Gate B synced live
+          </p>
         </div>
 
         <div className="heroVisual" aria-label="Real car parked in an allocated slot, top view">
@@ -316,6 +366,8 @@ function Landing({ state, go }) {
           </div>
         </div>
       </section>
+
+      <StatsStrip state={state} />
 
       <section className="featureStrip">
         <article>
