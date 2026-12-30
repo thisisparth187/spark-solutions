@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, minutesToTime, timeToMinutes } from "./api.js";
 import ParkingMap from "./components/ParkingMap.jsx";
+import { sparkLogo } from "./assets/sparkLogo.js";
 import { heroCarImage } from "./assets/heroCar.js";
 import QRCode from "qrcode";
 
@@ -268,8 +269,8 @@ export default function App() {
   return (
     <main>
       <header className={`siteHeader ${scrolled ? "island" : ""}`}>
-        <button type="button" className="logo" onClick={() => go("landing")}>
-          SPARK
+        <button type="button" className="logo" onClick={() => go("landing")} aria-label="Spark home">
+          <img src={sparkLogo} alt="Spark" className="logoImg" />
         </button>
         <nav>
           {!isAdmin && (
@@ -617,7 +618,7 @@ function Landing({ state, go }) {
       </section>
 
       <footer className="landingFooter">
-        <b>SPARK</b>
+        <img src={sparkLogo} alt="Spark" className="logoImg footerLogo" />
         <span>Smart Parking Allocator · Team KataChamach · CODEATHON, PVG Tech Fiesta</span>
       </footer>
     </>

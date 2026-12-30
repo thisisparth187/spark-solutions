@@ -1440,3 +1440,8 @@ button { cursor: pointer; }
   box-shadow: 0 16px 40px rgba(0,0,0,.06);
 }
 .myBookingCard p { color: #555; line-height: 1.65; }
+.logoImg { height: 46px; width: auto; display: block; }
+.logo { padding: 0; background: none; border: 0; }
+.footerLogo { height: 54px; margin-bottom: 10px; }
+.mapLogoImg { height: 34px; width: auto; display: block; }
+@media (max-width: 700px) { .logoImg { height: 36px; } }

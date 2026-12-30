@@ -1,3 +1,4 @@
+import { sparkLogo } from "../assets/sparkLogo.js";
 import { useEffect, useRef, useState } from "react";
 import { minutesToTime } from "../api.js";
 import Car, { shadeFor } from "./Car.jsx";
@@ -344,7 +345,7 @@ export default function ParkingMap({
       </div>
 
       <div className="mapUi searchBar">
-        <b>SPARK Parking</b>
+        <img src={sparkLogo} alt="Spark Parking" className="mapLogoImg" />
         <span>{FLOOR_DESIGNS[floor].name} · drag to explore</span>
       </div>
       <div className="mapUi mapHint">Drag to pan · Scroll to zoom · Click your car</div>
