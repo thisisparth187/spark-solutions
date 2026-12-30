@@ -1549,3 +1549,7 @@ button { cursor: pointer; }
   .confirmRight img { width: 190px; }
   .confirmRect h2 { font-size: 30px; }
 }
+.logoImg { height: 38px; }
+.footerLogo { height: 44px; }
+.searchBar.logoBar .mapLogoImg { height: 32px; }
+@media (max-width: 700px) { .logoImg { height: 32px; } }
