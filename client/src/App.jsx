@@ -25,6 +25,16 @@ export default function App() {
       return null;
     }
   });
+  const ownsBooking = (booking) =>
+    Boolean(
+      booking &&
+        ((allocated && booking.id === allocated.id) ||
+          (session &&
+            (booking.contact === session.phone ||
+              (session.vehicle &&
+                booking.vehicle.replace(/[\s-]/g, "") ===
+                  session.vehicle.replace(/[\s-]/g, ""))))),
+    );
   const isAdmin =
     session?.role === "manager" ||
     session?.role === "admin" ||
@@ -190,9 +200,12 @@ export default function App() {
           setFloor={setFloor}
           selected={selected}
           setSelected={setSelected}
-          allocatedId={allocated?.slotId}
+          allocatedId={
+            allocated?.slotId ||
+            state.slots.find((slot) => ownsBooking(slot.booking))?.id
+          }
         >
-          {selected?.booking && allocated && selected.id === allocated.slotId && (
+          {selected?.booking && ownsBooking(selected.booking) && (
             <SlotActions
               booking={selected.booking}
               suggestion={suggestion}
@@ -205,7 +218,7 @@ export default function App() {
           {selected?.booking &&
             session?.role !== "manager" &&
             session?.role !== "admin" &&
-            (!allocated || selected.id !== allocated.slotId) && (
+            !ownsBooking(selected.booking) && (
             <p className="ownerNote">
               Booked by another driver. Only they can revise or release this slot.
             </p>
@@ -314,6 +327,9 @@ export default function App() {
             setPage("map");
           }}
           go={go}
+          onRelease={async (booking) => {
+            await act(api.release, booking);
+          }}
         />
       )}
       {page === "booking" && !session && (
@@ -703,7 +719,7 @@ function Login({ onLogin }) {
   );
 }
 
-function MyBookings({ state, session, onView, go }) {
+function MyBookings({ state, session, onView, go, onRelease }) {
   if (!session) {
     return (
       <section className="formPage">
@@ -753,6 +769,18 @@ function MyBookings({ state, session, onView, go }) {
             </p>
             <button type="button" className="primary wide" onClick={() => onView(slot)}>
               Live map — show my booking
+            </button>
+            <button
+              type="button"
+              className="adminRemoveButton"
+              style={{ width: "100%", marginTop: 12 }}
+              onClick={() => {
+                if (window.confirm(`Release booking for Bay ${slot.code}?`)) {
+                  onRelease(slot.booking);
+                }
+              }}
+            >
+              Release booking
             </button>
           </article>
         ))}
