@@ -195,6 +195,7 @@ export default function App() {
           <button type="button" onClick={() => go("landing")}>How it works</button>
           <button type="button" onClick={() => go("map")}>Live map</button>
           <button type="button" onClick={() => go("checkin")}>Check-in</button>
+          <button type="button" onClick={() => go("admin")}>Admin</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
           </button>
@@ -232,6 +233,9 @@ export default function App() {
         />
       )}
       {page === "checkin" && <CheckinPanel onState={setState} />}
+      {page === "admin" && (
+        <AdminPanel state={state} onState={setState} go={go} />
+      )}
       {page === "booking" && (
         <Booking
           state={state}
@@ -806,6 +810,137 @@ function CheckinPanel({ onState }) {
             </>
           )}
         </div>
+      </div>
+    </section>
+  );
+}
+
+function AdminPanel({ state, onState, go }) {
+  const [floor, setFloor] = useState("G");
+  const [selected, setSelected] = useState(null);
+  const [moveMode, setMoveMode] = useState(false);
+  const [message, setMessage] = useState("");
+  const booking = selected?.booking || null;
+
+  async function removeBooking() {
+    if (!booking) return;
+    if (!window.confirm(`Remove booking for ${booking.vehicle} at ${selected.code}?`)) return;
+    const result = await api.adminRemove(booking.id);
+    onState(result.state);
+    setSelected(null);
+    setMoveMode(false);
+    setMessage(`Removed ${booking.vehicle} from ${selected.code}.`);
+  }
+
+  async function handleSelect(slot) {
+    if (moveMode && booking) {
+      if (slot.booking) {
+        setMessage("That bay is occupied. Click an empty bay to move the car.");
+        return;
+      }
+      try {
+        const result = await api.move(booking.id, slot.id);
+        onState(result.state);
+        setFloor(slot.floor);
+        setSelected(result.state.slots.find((candidate) => candidate.id === slot.id));
+        setMoveMode(false);
+        setMessage(`Moved ${booking.vehicle} to ${slot.floorLabel} ${slot.code}.`);
+      } catch (err) {
+        setMessage(err.message);
+      }
+      return;
+    }
+    setSelected(slot);
+    setMessage("");
+  }
+
+  return (
+    <section className="adminPage">
+      <div className="adminHead">
+        <div>
+          <h1>Admin panel</h1>
+          <p className="muted">
+            Click any car to see its booking. Move it to an empty bay or
+            remove the booking.
+          </p>
+        </div>
+        <div className="adminStats">
+          <span><b>{state.counts.available}</b> available</span>
+          <span><b>{state.counts.booked}</b> booked</span>
+          <span><b>{state.counts.held}</b> held</span>
+          <span><b>{state.counts.total}</b> total</span>
+        </div>
+      </div>
+      {moveMode && booking && (
+        <div className="adminMoveBanner">
+          Moving {booking.vehicle} from {selected.code}. Click any empty bay
+          on the map to place the car there.
+          <button type="button" onClick={() => setMoveMode(false)}>Cancel move</button>
+        </div>
+      )}
+      {message && <div className="adminMessage">{message}</div>}
+      <div className="adminLayout">
+        <div className="adminMap">
+          <ParkingMap
+            state={state}
+            floor={floor}
+            setFloor={setFloor}
+            selected={selected}
+            setSelected={handleSelect}
+            allocatedId={booking ? selected.id : null}
+            popupLabel="ADMIN · BOOKING"
+          >
+            {booking && (
+              <div className="adminPopupActions">
+                <button type="button" className="adminMoveButton" onClick={() => setMoveMode(true)}>
+                  Move car
+                </button>
+                <button type="button" className="adminRemoveButton" onClick={removeBooking}>
+                  Remove booking
+                </button>
+              </div>
+            )}
+          </ParkingMap>
+        </div>
+        <aside className="adminDetails">
+          {!selected && <p>Click a car on the map to see booking details.</p>}
+          {selected && !booking && (
+            <>
+              <h2>Slot {selected.code}</h2>
+              <p className="muted">{selected.floorLabel} · Zone {selected.zone} · {selected.position}</p>
+              <p>This bay is available.</p>
+            </>
+          )}
+          {selected && booking && (
+            <>
+              <p className="adminEyebrow">{booking.status === "held" ? "Held booking" : "Confirmed booking"}</p>
+              <h2>Slot {selected.code} · {selected.position}</h2>
+              <dl>
+                <div><dt>Driver</dt><dd>{booking.driverName || "—"}</dd></div>
+                <div><dt>Vehicle</dt><dd>{booking.vehicle}</dd></div>
+                <div><dt>Phone</dt><dd>{booking.contact || "—"}</dd></div>
+                <div><dt>Gate</dt><dd>Gate {booking.gate}</dd></div>
+                <div><dt>Floor / Zone</dt><dd>{selected.floorLabel} · Zone {selected.zone}</dd></div>
+                <div><dt>Arrival</dt><dd>{booking.arrival != null ? minutesToTime(booking.arrival) : "—"}</dd></div>
+                <div><dt>Departure</dt><dd>{minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}</dd></div>
+                <div><dt>Margin</dt><dd>{booking.margin != null ? `${booking.margin} min` : "—"}</dd></div>
+                <div><dt>Checked in</dt><dd>{booking.checkedInAt ? "Yes" : "Not yet"}</dd></div>
+              </dl>
+              {booking.reason && <p className="adminReason">{booking.reason}</p>}
+              <div className="adminActions">
+                <button type="button" className="adminMoveButton" onClick={() => setMoveMode(true)}>
+                  Move car to another slot
+                </button>
+                <button type="button" className="adminRemoveButton" onClick={removeBooking}>
+                  Remove booking
+                </button>
+              </div>
+            </>
+          )}
+          <button type="button" className="secondary wide" onClick={() => go("checkin")}>
+            Open gate check-in
+          </button>
+        </aside>
       </div>
     </section>
   );

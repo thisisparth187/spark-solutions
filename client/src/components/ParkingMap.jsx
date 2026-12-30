@@ -93,6 +93,7 @@ export default function ParkingMap({
   selected,
   setSelected,
   allocatedId,
+  popupLabel,
   children,
 }) {
   const mapRef = useRef(null);

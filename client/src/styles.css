@@ -1269,3 +1269,98 @@ button { cursor: pointer; }
   color: #666;
 }
 @media (max-width: 850px) { .landingSplit { grid-template-columns: 1fr; } }
+
+/* Admin panel */
+.adminPage { padding: 36px 32px 60px; max-width: 1500px; margin: 0 auto; }
+.adminHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+.adminHead h1 { font-size: 42px; letter-spacing: -.03em; margin: 0 0 8px; }
+.adminStats { display: flex; gap: 12px; flex-wrap: wrap; }
+.adminStats span {
+  background: #f5f5f5;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+.adminMoveBanner {
+  background: #111;
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+.adminMoveBanner button { background: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+.adminMessage {
+  background: #e9f9ef;
+  border: 1px solid #12805c;
+  color: #0b5c40;
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+.adminLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.adminMap {
+  position: relative;
+  height: 72vh;
+  min-height: 560px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+}
+.adminDetails {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 20px;
+  padding: 26px;
+  position: sticky;
+  top: 100px;
+}
+.adminDetails h2 { margin: 6px 0 18px; }
+.adminEyebrow { letter-spacing: .16em; text-transform: uppercase; font-size: 11px; font-weight: 800; color: #12805c; }
+.adminDetails dl { display: grid; gap: 12px; margin: 0 0 18px; }
+.adminDetails dl div { display: flex; justify-content: space-between; gap: 18px; }
+.adminDetails dt { color: #777; font-weight: 700; }
+.adminDetails dd { margin: 0; font-weight: 800; text-align: right; }
+.adminReason { background: #f5f5f5; border-radius: 12px; padding: 14px; line-height: 1.55; font-size: 14px; }
+.adminActions, .adminPopupActions { display: grid; gap: 10px; margin: 18px 0; }
+.adminMoveButton {
+  background: #12805c;
+  color: #fff;
+  border: 1px solid #12805c;
+  border-radius: 999px;
+  padding: 13px 20px;
+  font-weight: 800;
+  transition: transform .16s ease, background .16s ease;
+}
+.adminMoveButton:hover { background: #0b6b4c; transform: translateY(-1px); }
+.adminRemoveButton {
+  background: #fff;
+  color: #d92d20;
+  border: 1.5px solid #d92d20;
+  border-radius: 999px;
+  padding: 13px 20px;
+  font-weight: 800;
+  transition: transform .16s ease, background .16s ease, color .16s ease;
+}
+.adminRemoveButton:hover { background: #d92d20; color: #fff; transform: translateY(-1px); }
+@media (max-width: 1000px) {
+  .adminLayout { grid-template-columns: 1fr; }
+  .adminDetails { position: static; }
+  .adminMap { height: 62vh; }
+}

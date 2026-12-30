@@ -41,6 +41,7 @@ export const api = {
     request("/api/checkin", { method: "POST", body: JSON.stringify({ payload, gate }) }),
   checkinManual: (vehicle, gate) =>
     request("/api/checkin/manual", { method: "POST", body: JSON.stringify({ vehicle, gate }) }),
+  adminRemove: (id) => request(`/api/admin/bookings/${id}`, { method: "DELETE" }),
   reset: () => request("/api/reset", { method: "POST" }),
 };
 

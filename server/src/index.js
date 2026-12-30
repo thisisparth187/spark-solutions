@@ -493,6 +493,16 @@ app.post("/api/checkin/manual", (req, res) => {
   return performCheckin(req, res, booking, gate);
 });
 
+app.delete("/api/admin/bookings/:id", (req, res) => {
+  const booking = bookings.find((candidate) => candidate.id === req.params.id);
+  if (!booking) return res.status(404).json({ error: "Booking not found." });
+  booking.status = "cancelled";
+  booking.holdExpiresAt = null;
+  updateBooking(booking);
+  addLog(booking.gate, `Admin removed booking ${booking.vehicle} from ${booking.slotId}.`);
+  return res.json({ ok: true, state: publicState() });
+});
+
 app.post("/api/reset", async (_req, res) => {
   await resetStore();
   res.json({ ok: true, state: publicState() });
