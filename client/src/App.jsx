@@ -587,7 +587,7 @@ function Login({ onLogin }) {
                 ["driver", "Driver"],
                 ["gate-a", "Gate A volunteer"],
                 ["gate-b", "Gate B volunteer"],
-                ["manager", "Manager"],
+                ["manager", "Admin"],
               ].map(([value, label]) => (
                 <button
                   key={value}
