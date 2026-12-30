@@ -94,6 +94,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.bookings]);
 
+  function goHome() {
+    if (isAdmin) { setPage("map"); return; }
+    setPage("landing");
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }
+
   function go(nextPage) {
     setError("");
     if (isAdmin && nextPage !== "map" && nextPage !== "login") {
@@ -276,7 +282,7 @@ export default function App() {
   return (
     <main>
       <header className={`siteHeader ${scrolled ? "island" : ""}`}>
-        <button type="button" className="logo" onClick={() => go("landing")} aria-label="Spark home">
+        <button type="button" className="logo" onClick={goHome} aria-label="Spark home">
           <img src={sparkLogo} alt="Spark" className="logoImg" />
         </button>
         <nav>
@@ -311,7 +317,7 @@ export default function App() {
       {error && <div className="pageError">{error}</div>}
 
       {page === "landing" && (
-        <Landing state={state} go={go} />
+        <Landing state={state} go={go} goHome={goHome} />
       )}
       {page === "login" && (
         <Login
@@ -515,7 +521,7 @@ function StatsStrip({ state }) {
   );
 }
 
-function Landing({ state, go }) {
+function Landing({ state, go, goHome }) {
   return (
     <>
       <section className="hero2">
@@ -634,7 +640,7 @@ function Landing({ state, go }) {
       </section>
 
       <footer className="landingFooter">
-        <img src={sparkLogo} alt="Spark" className="logoImg footerLogo" />
+        <button type="button" className="logo" onClick={goHome} aria-label="Spark home, back to top"><img src={sparkLogo} alt="Spark" className="logoImg footerLogo" /></button>
         <span>Smart Parking Allocator · Team KataChamach · CODEATHON, PVG Tech Fiesta</span>
       </footer>
     </>
