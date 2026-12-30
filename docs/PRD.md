@@ -75,7 +75,10 @@ Priority: P0 = must work in demo, P1 = should work, P2 = if time permits.
 | FR-5 | Nothing safe: waitlist message, no assignment. | P0 | API returns 409 with waitlist message. |
 | FR-6 | Full-screen explorable map: drag to pan, scroll/pinch to zoom, recenter. | P0 | Verified in browser; map fits and centres on load. |
 | FR-7 | Map shows Zones A-F, central cross aisle, wall between middle rows, Gate A/B entry and exit bars. | P0 | 192 bays per floor render; zone labels visible. |
-| FR-8 | Parking patterns vary by zone: A/B vertical, C/D angled, E/F horizontal. | P1 | Patterns visible on map. |
+| FR-8 | Parking patterns vary by zone and floor. Ground = Festival Ground
+   (A/B vertical, C/D angled, E/F horizontal, wall divider). Floor 1 =
+   Office Deck (angled/vertical mix, planter divider, accessible bays).
+   Floor 2 = Rooftop Deck (mostly horizontal, solar canopy divider, EV bays). | P1 | Patterns visible on map. |
 | FR-9 | Booked bay shows top-view car; allocated bay green highlight + label; held bay dashed. No slot numbers on bays. | P0 | Screenshot verification. |
 | FR-10 | Slot details in a minimal card beside the car, not a bottom sheet. | P0 | Clicking a car opens card with status, slot, duration, margin. |
 | FR-11 | Temporary hold with 5-minute expiry; expired hold cannot be confirmed. | P0 | Confirm after expiry returns 410 and slot is released. |

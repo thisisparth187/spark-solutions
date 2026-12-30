@@ -24,7 +24,10 @@ Full product requirements: [docs/PRD.md](docs/PRD.md)
   pinch to zoom, floating search bar, floor picker, legend and bottom sheet
 - BookMyShow-style slot layout: 192 slots per floor, Zones A-F around a central
   cross aisle, wall between the middle rows of each zone, entry/exit bars.
-  Parking patterns vary by zone: vertical, angled and horizontal bays
+  Parking patterns vary by zone: vertical, angled and horizontal bays.
+  Each floor has its own design: Ground = Festival Ground (wall divider),
+  Floor 1 = Office Deck (planter divider, accessible bays), Floor 2 =
+  Rooftop Deck (solar canopy divider, EV bays)
 - Monochrome Uber-style design. Booked bays show a top-view car, allocated bay
   is highlighted green, held bay has a dashed outline. Slot details open in a
   minimal card beside the car, not a bottom sheet

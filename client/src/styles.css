@@ -490,3 +490,30 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Floor design variations */
+.mapWorld.floor-G { background: linear-gradient(180deg,#cecece,#c0c0c0); }
+.mapWorld.floor-F1 { background: linear-gradient(180deg,#d8d5cf,#c9c5bd); }
+.mapWorld.floor-F2 { background: linear-gradient(180deg,#e3e6e3,#ccd2cc); }
+.floor-F1 .wall {
+  background: repeating-linear-gradient(45deg,#4d5b3a 0 12px,#5c6b47 12px 24px);
+}
+.floor-F2 .wall {
+  background: repeating-linear-gradient(90deg,#2f3a3f 0 26px,#46545c 26px 52px);
+}
+.floor-F1 .bay { aspect-ratio: .6; }
+.floor-F2 .bay { aspect-ratio: .74; }
+.floor-F1 .mapRoad { background: #b8b2a6; }
+.floor-F2 .mapRoad { background: #aeb8ae; }
+.floor-F2 .zoneLabel { color: #3f4a3f; }
+.specialChip {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: #525252;
+  border: 1.5px solid rgba(255,255,255,.9);
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: rgba(255,255,255,.35);
+}
+.specialChip.ev { color: #365314; border-color: #65a30d; }

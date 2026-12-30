@@ -8,7 +8,24 @@ const FLOORS = [
   { id: "F2", label: "Floor 2" },
 ];
 
-const ZONE_PATTERNS = { A: "vertical", B: "vertical", C: "angled", D: "angled", E: "horizontal", F: "horizontal" };
+// Each floor has its own design: name, zone patterns and divider style.
+const FLOOR_DESIGNS = {
+  G: {
+    name: "Festival Ground",
+    divider: "WALL",
+    patterns: { A: "vertical", B: "vertical", C: "angled", D: "angled", E: "horizontal", F: "horizontal" },
+  },
+  F1: {
+    name: "Office Deck",
+    divider: "PLANTER",
+    patterns: { A: "angled", B: "angled", C: "vertical", D: "vertical", E: "angled", F: "angled" },
+  },
+  F2: {
+    name: "Rooftop Deck",
+    divider: "SOLAR CANOPY",
+    patterns: { A: "horizontal", B: "horizontal", C: "horizontal", D: "horizontal", E: "vertical", F: "vertical" },
+  },
+};
 
 function Bay({ slot, allocated, selected, onSelect, registerBay }) {
   const status = allocated
@@ -28,6 +45,12 @@ function Bay({ slot, allocated, selected, onSelect, registerBay }) {
     >
       {slot.status === "confirmed" && <Car fill={allocated ? "#171717" : shadeFor(slot.id)} />}
       {slot.status === "held" && <Car fill="#b5b5b5" />}
+      {slot.status === "available" && slot.floor === "F1" && slot.col === 1 && (
+        <span className="specialChip">ACCESS</span>
+      )}
+      {slot.status === "available" && slot.floor === "F2" && slot.col === 8 && (
+        <span className="specialChip ev">EV</span>
+      )}
       {allocated && (
         <span className="bayLabel">
           {slot.code} · {slot.position.toUpperCase()}
@@ -37,12 +60,12 @@ function Bay({ slot, allocated, selected, onSelect, registerBay }) {
   );
 }
 
-function Zone({ zone, slots, allocatedId, selectedId, onSelect, registerBay }) {
+function Zone({ zone, pattern, divider, slots, allocatedId, selectedId, onSelect, registerBay }) {
   const rows = [1, 2, 3, 4].map((row) => slots.filter((slot) => slot.row === row));
   return (
-    <div className={`zone pattern-${ZONE_PATTERNS[zone]}`}>
+    <div className={`zone pattern-${pattern}`}>
       <div className="zoneLabel">
-        ZONE {zone} <small>{ZONE_PATTERNS[zone]}</small>
+        ZONE {zone} <small>{pattern}</small>
       </div>
       <div className="slotGrid">
         {rows[0].map((slot) => (
@@ -51,7 +74,7 @@ function Zone({ zone, slots, allocatedId, selectedId, onSelect, registerBay }) {
         {rows[1].map((slot) => (
           <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
-        <div className="wall">WALL</div>
+        <div className="wall">{divider}</div>
         {rows[2].map((slot) => (
           <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
@@ -191,6 +214,8 @@ export default function ParkingMap({
     <Zone
       key={zone}
       zone={zone}
+      pattern={FLOOR_DESIGNS[floor].patterns[zone]}
+      divider={FLOOR_DESIGNS[floor].divider}
       slots={floorSlots.filter((slot) => slot.zone === zone)}
       allocatedId={allocatedId}
       selectedId={selected?.id}
@@ -213,7 +238,7 @@ export default function ParkingMap({
       }}
     >
       <div
-        className="mapWorld"
+        className={`mapWorld floor-${floor}`}
         ref={worldRef}
         style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}
       >
@@ -271,7 +296,7 @@ export default function ParkingMap({
 
       <div className="mapUi searchBar">
         <b>SPARK Parking</b>
-        <span>Festival Parking · drag to explore</span>
+        <span>{FLOOR_DESIGNS[floor].name} · drag to explore</span>
       </div>
       <div className="mapUi mapHint">Drag to pan · Scroll to zoom · Click your car</div>
       <div className="mapUi floorPicker">
