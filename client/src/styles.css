@@ -1050,3 +1050,22 @@ button { cursor: pointer; }
   font-weight: 600;
   margin-top: 6px;
 }
+.bookingCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.autofillButton {
+  flex: 0 0 auto;
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 13.5px;
+  transition: transform .18s ease, background .18s ease;
+}
+.autofillButton:hover { background: #222; transform: translateY(-1px); }
+.autofillButton:active { transform: scale(.97); }

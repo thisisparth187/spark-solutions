@@ -492,8 +492,27 @@ function Booking({ state, session, onBook, go, onReset }) {
         }}
       >
         <div className="bookingCardHead">
-          <h1>Driver information</h1>
-          <p>SPARK picks the tightest safe fit for your departure window.</p>
+          <div>
+            <h1>Driver information</h1>
+            <p>SPARK picks the tightest safe fit for your departure window.</p>
+          </div>
+          <button
+            type="button"
+            className="autofillButton"
+            onClick={() => {
+              setDriverName("Parth Mangire");
+              setContact("9876543210");
+              setVehicle("MH12-AB-1234");
+              setGate("A");
+              setFloor("any");
+              setArrival("12:30");
+              setEarliest("13:30");
+              setLatest("14:30");
+              setErrors({});
+            }}
+          >
+            Autofill demo data
+          </button>
         </div>
 
         <div className="bookingCardBody">
