@@ -104,6 +104,7 @@ export default function ParkingMap({
   const [view, setView] = useState({ scale: 0.5, tx: 0, ty: 70 });
 
   const [popupPos, setPopupPos] = useState(null);
+  const [animateView, setAnimateView] = useState(false);
   const floorSlots = state.slots.filter((slot) => slot.floor === floor);
   const freeCount = (floorId) =>
     state.slots.filter((slot) => slot.floor === floorId && slot.status === "available").length;
@@ -117,6 +118,39 @@ export default function ParkingMap({
       tx: (rect.width - 2520 * scale) / 2,
       ty: Math.max(64, (rect.height - 1540 * scale) / 2),
     });
+  }
+
+  function centerOnMySlot() {
+    const targetId = allocatedId || selected?.id;
+    if (!targetId) {
+      fitView();
+      return;
+    }
+    const targetFloor = targetId.split("-")[0];
+    if (targetFloor !== floor) {
+      setFloor(targetFloor);
+      setTimeout(() => centerOnMySlot(), 120);
+      return;
+    }
+    const element = bayRefs.current.get(targetId);
+    const world = worldRef.current;
+    const rect = mapRef.current?.getBoundingClientRect();
+    if (!element || !world || !rect) {
+      fitView();
+      return;
+    }
+    const bayRect = element.getBoundingClientRect();
+    const worldRect = world.getBoundingClientRect();
+    const centerX = (bayRect.left + bayRect.width / 2 - worldRect.left) / view.scale;
+    const centerY = (bayRect.top + bayRect.height / 2 - worldRect.top) / view.scale;
+    const scale = 0.95;
+    setAnimateView(true);
+    setView({
+      scale,
+      tx: rect.width / 2 - centerX * scale,
+      ty: rect.height / 2 - centerY * scale,
+    });
+    setTimeout(() => setAnimateView(false), 500);
   }
 
   useEffect(() => {
@@ -242,7 +276,7 @@ export default function ParkingMap({
       }}
     >
       <div
-        className={`mapWorld floor-${floor}`}
+        className={`mapWorld floor-${floor} ${animateView ? "animateView" : ""}`}
         ref={worldRef}
         style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}
       >
@@ -322,8 +356,9 @@ export default function ParkingMap({
         <button type="button" onClick={() => zoom(0.8)} aria-label="Zoom out">−</button>
         <button
           type="button"
-          onClick={fitView}
-          aria-label="Recenter"
+          onClick={centerOnMySlot}
+          aria-label="Go to my slot"
+          title="Go to my slot"
         >
           ◎
         </button>

@@ -629,3 +629,4 @@ button { cursor: pointer; }
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+.mapWorld.animateView { transition: transform .45s cubic-bezier(.2,.8,.25,1); }
