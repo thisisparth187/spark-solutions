@@ -25,6 +25,11 @@ export default function App() {
       return null;
     }
   });
+  const isAdmin =
+    session?.role === "manager" ||
+    session?.role === "admin" ||
+    session?.role === "gate-a" ||
+    session?.role === "gate-b";
   const [floor, setFloor] = useState("G");
   const [selected, setSelected] = useState(null);
   const [allocated, setAllocated] = useState(null);
@@ -52,6 +57,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isAdmin && page !== "map") setPage("map");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
+
+  useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 8000);
     return () => clearInterval(timer);
@@ -68,6 +78,14 @@ export default function App() {
 
   function go(nextPage) {
     setError("");
+    if (isAdmin && nextPage !== "map" && nextPage !== "login") {
+      setPage("map");
+      return;
+    }
+    if (session?.role === "driver" && nextPage === "login") {
+      setPage("booking");
+      return;
+    }
     setPage(nextPage);
   }
 
@@ -207,9 +225,11 @@ export default function App() {
             <span className="toastCheck">✓</span> {toast}
           </div>
         )}
-        <button type="button" className="backButton" onClick={() => go("booking")}>
-          ← Booking
-        </button>
+        {!isAdmin && (
+          <button type="button" className="backButton" onClick={() => go("booking")}>
+            ← Booking
+          </button>
+        )}
       </main>
     );
   }
@@ -221,7 +241,9 @@ export default function App() {
           SPARK
         </button>
         <nav>
-          <button type="button" onClick={() => go("landing")}>How it works</button>
+          {!isAdmin && (
+            <button type="button" onClick={() => go("landing")}>How it works</button>
+          )}
           <button type="button" onClick={() => go("map")}>Live map</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
@@ -239,9 +261,11 @@ export default function App() {
               Logout
             </button>
           )}
-          <button type="button" className="primary small" onClick={() => go("booking")}>
-            Book a slot
-          </button>
+          {!isAdmin && (
+            <button type="button" className="primary small" onClick={() => go("booking")}>
+              Book a slot
+            </button>
+          )}
         </nav>
       </header>
 
@@ -255,7 +279,10 @@ export default function App() {
           onLogin={(nextSession) => {
             setSession(nextSession);
             localStorage.setItem("spark-session", JSON.stringify(nextSession));
-            go("booking");
+            const adminRole = ["manager", "admin", "gate-a", "gate-b"].includes(
+              nextSession.role,
+            );
+            setPage(adminRole ? "map" : "booking");
           }}
         />
       )}
