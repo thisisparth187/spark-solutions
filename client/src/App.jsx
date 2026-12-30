@@ -1,0 +1,474 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, minutesToTime, timeToMinutes } from "./api.js";
+import ParkingMap from "./components/ParkingMap.jsx";
+
+const emptyState = {
+  counts: { total: 0, available: 0, booked: 0, held: 0 },
+  slots: [],
+  bookings: [],
+  log: [],
+  storage: "memory",
+};
+
+export default function App() {
+  const [page, setPage] = useState("landing");
+  const [state, setState] = useState(emptyState);
+  const [error, setError] = useState("");
+  const [session, setSession] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("spark-session") || "null");
+    } catch {
+      return null;
+    }
+  });
+  const [floor, setFloor] = useState("G");
+  const [selected, setSelected] = useState(null);
+  const [allocated, setAllocated] = useState(null);
+  const [popup, setPopup] = useState(null);
+  const [suggestion, setSuggestion] = useState(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await api.state();
+      setState(next);
+      setSelected((current) =>
+        current ? next.slots.find((slot) => slot.id === current.id) || current : current,
+      );
+    } catch {
+      setError("Cannot reach the SPARK server. Start it with npm run dev:server.");
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 8000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  function go(nextPage) {
+    setError("");
+    setPage(nextPage);
+  }
+
+  async function handleBook(form) {
+    setError("");
+    try {
+      const result = await api.book(form);
+      setState(result.state);
+      setAllocated(result.booking);
+      setFloor(result.slot.floor);
+      setSelected(result.state.slots.find((slot) => slot.id === result.slot.id));
+      setPopup({ booking: result.booking, slot: result.slot });
+    } catch (err) {
+      if (err.data?.state) setState(err.data.state);
+      setError(err.message);
+    }
+  }
+
+  async function bookingAction(action, booking) {
+    setError("");
+    try {
+      const result = await action(booking.id);
+      setState(result.state);
+      setSelected(result.state.slots.find((slot) => slot.id === booking.slotId));
+      if (allocated?.id === booking.id && action === api.release) setAllocated(null);
+    } catch (err) {
+      if (err.data?.state) setState(err.data.state);
+      setError(err.message);
+    }
+  }
+
+  async function handleRevise(booking, earliest, latest) {
+    setError("");
+    setSuggestion(null);
+    try {
+      const result = await api.revise(booking.id, { earliest, latest });
+      setState(result.state);
+      setSelected(result.state.slots.find((slot) => slot.id === booking.slotId));
+      if (result.blocked) {
+        setError(
+          result.suggestion
+            ? `Blocked pair flagged. Suggested replacement: ${result.suggestion.toSlot.floorLabel} ${result.suggestion.toSlot.code}.`
+            : "Blocked pair flagged. No replacement bay is currently available.",
+        );
+        setSuggestion(result.suggestion);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleMove() {
+    if (!suggestion) return;
+    try {
+      const result = await api.move(suggestion.bookingId, suggestion.toSlot.id);
+      setState(result.state);
+      setFloor(suggestion.toSlot.floor);
+      setSelected(result.state.slots.find((slot) => slot.id === suggestion.toSlot.id));
+      setSuggestion(null);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (page === "map") {
+    return (
+      <main className="mapPage">
+        <ParkingMap
+          state={state}
+          floor={floor}
+          setFloor={setFloor}
+          selected={selected}
+          setSelected={setSelected}
+          allocatedId={allocated?.slotId}
+        >
+          {selected?.booking && (
+            <SlotActions
+              booking={selected.booking}
+              suggestion={suggestion}
+              onConfirm={() => bookingAction(api.confirm, selected.booking)}
+              onRelease={() => bookingAction(api.release, selected.booking)}
+              onRevise={handleRevise}
+              onMove={handleMove}
+            />
+          )}
+          {error && <div className="inlineError">{error}</div>}
+        </ParkingMap>
+        <button type="button" className="backButton" onClick={() => go("booking")}>
+          ← Booking
+        </button>
+        {popup && <AllocationPopup popup={popup} onClose={() => setPopup(null)} />}
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <header className="siteHeader">
+        <button type="button" className="logo" onClick={() => go("landing")}>
+          SPARK
+        </button>
+        <nav>
+          <button type="button" onClick={() => go("landing")}>How it works</button>
+          <button type="button" onClick={() => go("map")}>Live map</button>
+          <button type="button" onClick={() => go("login")}>
+            {session ? session.name : "Login"}
+          </button>
+          <button type="button" className="primary small" onClick={() => go("booking")}>
+            Book a slot
+          </button>
+        </nav>
+      </header>
+
+      {error && <div className="pageError">{error}</div>}
+
+      {page === "landing" && (
+        <Landing state={state} go={go} />
+      )}
+      {page === "login" && (
+        <Login
+          onLogin={(nextSession) => {
+            setSession(nextSession);
+            localStorage.setItem("spark-session", JSON.stringify(nextSession));
+            go("booking");
+          }}
+        />
+      )}
+      {page === "booking" && (
+        <Booking
+          state={state}
+          session={session}
+          onBook={handleBook}
+          go={go}
+          onReset={async () => {
+            const result = await api.reset();
+            setState(result.state);
+            setAllocated(null);
+            setSelected(null);
+          }}
+        />
+      )}
+
+      {popup && (
+        <AllocationPopup
+          popup={popup}
+          onClose={() => setPopup(null)}
+          onViewMap={() => {
+            setPopup(null);
+            go("map");
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function Landing({ state, go }) {
+  return (
+    <>
+      <section className="hero">
+        <div>
+          <p className="eyebrow">SMART PARKING ALLOCATOR</p>
+          <h1>Park by departure time, not by luck.</h1>
+          <p className="lead">
+            In narrow parking lanes, the front car can trap the rear car. SPARK
+            assigns slots by departure window, so every driver keeps a way out.
+          </p>
+          <div className="heroActions">
+            <button type="button" className="primary" onClick={() => go("booking")}>
+              Book a slot
+            </button>
+            <button type="button" className="secondary" onClick={() => go("map")}>
+              View live map
+            </button>
+          </div>
+          <div className="statRow">
+            <div><b>{state.counts.available}</b><span>Available</span></div>
+            <div><b>{state.counts.booked}</b><span>Booked</span></div>
+            <div><b>{state.counts.held}</b><span>Held</span></div>
+            <div><b>3</b><span>Floors</span></div>
+          </div>
+        </div>
+        <div className="heroCard">
+          <div className="laneDiagram">
+            <div className="diagramRoad">EXIT →</div>
+            <div className="diagramBay front">Front car<br /><small>leaves by 14:30</small></div>
+            <div className="diagramBay rear">Rear car<br /><small>needs exit from 15:00</small></div>
+            <div className="diagramWall">WALL</div>
+          </div>
+          <p><b>15 min safety margin</b> after the exit allowance. Tightest safe fit wins.</p>
+        </div>
+      </section>
+
+      <section className="stepsSection">
+        <h2>How it works</h2>
+        <div className="cardGrid">
+          <article><span>1</span><h3>Enter departure time</h3><p>Driver gives earliest and latest departure, vehicle number and gate.</p></article>
+          <article><span>2</span><h3>SPARK checks every lane</h3><p>Front bays are given only when the driver clears out before the rear car needs exit.</p></article>
+          <article><span>3</span><h3>Explore the map</h3><p>Full-screen parking map with floors, zones, wall, gates and live slot status.</p></article>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Login({ onLogin }) {
+  const [role, setRole] = useState("driver");
+  const [name, setName] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  return (
+    <section className="formPage">
+      <form
+        className="card formCard"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onLogin({ role, name: name || "Guest", vehicle });
+        }}
+      >
+        <h1>Login</h1>
+        <p className="muted">Demo login for the hackathon build. Choose your role to continue.</p>
+        <div className="roleGrid">
+          {[
+            ["driver", "Driver"],
+            ["gate-a", "Gate A volunteer"],
+            ["gate-b", "Gate B volunteer"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={role === value ? "role on" : "role"}
+              onClick={() => setRole(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label>
+          Name
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
+        </label>
+        {role === "driver" && (
+          <label>
+            Vehicle number
+            <input value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
+          </label>
+        )}
+        <button type="submit" className="primary wide">Continue</button>
+      </form>
+    </section>
+  );
+}
+
+function Booking({ state, session, onBook, go, onReset }) {
+  const [vehicle, setVehicle] = useState(session?.vehicle || "");
+  const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
+  const [floor, setFloor] = useState("any");
+  const [earliest, setEarliest] = useState("13:30");
+  const [latest, setLatest] = useState("14:30");
+
+  function submit(mode) {
+    onBook({
+      vehicle,
+      gate,
+      floor,
+      mode,
+      earliest: timeToMinutes(earliest),
+      latest: timeToMinutes(latest),
+    });
+  }
+
+  return (
+    <section className="bookingLayout">
+      <form
+        className="card formCard"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit("confirm");
+        }}
+      >
+        <h1>Book a slot</h1>
+        <p className="muted">
+          SPARK picks the tightest safe fit. Try latest departure 14:30 to see the optimisation.
+        </p>
+        <label>
+          Vehicle number
+          <input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
+        </label>
+        <div className="twoCol">
+          <label>
+            Gate
+            <select value={gate} onChange={(event) => setGate(event.target.value)}>
+              <option value="A">Gate A</option>
+              <option value="B">Gate B</option>
+            </select>
+          </label>
+          <label>
+            Floor
+            <select value={floor} onChange={(event) => setFloor(event.target.value)}>
+              <option value="any">Any floor</option>
+              <option value="G">Ground</option>
+              <option value="F1">Floor 1</option>
+              <option value="F2">Floor 2</option>
+            </select>
+          </label>
+        </div>
+        <div className="twoCol">
+          <label>
+            Earliest departure
+            <input type="time" value={earliest} onChange={(event) => setEarliest(event.target.value)} />
+          </label>
+          <label>
+            Latest departure
+            <input type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+          </label>
+        </div>
+        <button type="submit" className="primary wide">Allocate bay</button>
+        <button type="button" className="secondary wide" onClick={() => submit("hold")}>
+          Hold bay for 5 minutes
+        </button>
+        <button type="button" className="textButton" onClick={() => go("map")}>
+          Open live map →
+        </button>
+      </form>
+
+      <aside className="card">
+        <div className="asideHead">
+          <h2>Live status</h2>
+          <span className="storageBadge">{state.storage === "supabase" ? "Supabase" : "Demo data"}</span>
+        </div>
+        <div className="statRow compact">
+          <div><b>{state.counts.available}</b><span>Available</span></div>
+          <div><b>{state.counts.booked}</b><span>Booked</span></div>
+          <div><b>{state.counts.held}</b><span>Held</span></div>
+        </div>
+        <h3>Gate request log</h3>
+        <ul className="logList">
+          {state.log.length === 0 && <li className="muted">No requests yet.</li>}
+          {state.log.slice(0, 8).map((entry) => (
+            <li key={entry.id}>
+              <span>Gate {entry.gate}</span>
+              {entry.message}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="textButton" onClick={onReset}>
+          Reset demo data
+        </button>
+      </aside>
+    </section>
+  );
+}
+
+function SlotActions({ booking, suggestion, onConfirm, onRelease, onRevise, onMove }) {
+  const [earliest, setEarliest] = useState(minutesToTime(booking.earliest));
+  const [latest, setLatest] = useState(minutesToTime(booking.latest));
+  useEffect(() => {
+    setEarliest(minutesToTime(booking.earliest));
+    setLatest(minutesToTime(booking.latest));
+  }, [booking.id, booking.earliest, booking.latest]);
+
+  return (
+    <div className="slotActions">
+      {booking.status === "held" && (
+        <button type="button" className="primary small" onClick={onConfirm}>
+          Confirm hold
+        </button>
+      )}
+      <label>
+        Earliest
+        <input type="time" value={earliest} onChange={(event) => setEarliest(event.target.value)} />
+      </label>
+      <label>
+        Latest
+        <input type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
+      </label>
+      <button
+        type="button"
+        className="secondary small"
+        onClick={() => onRevise(booking, timeToMinutes(earliest), timeToMinutes(latest))}
+      >
+        Revise time
+      </button>
+      {suggestion && (
+        <button type="button" className="primary small" onClick={onMove}>
+          Move to {suggestion.toSlot.code}
+        </button>
+      )}
+      <button type="button" className="textButton" onClick={onRelease}>
+        Release slot
+      </button>
+    </div>
+  );
+}
+
+function AllocationPopup({ popup, onClose, onViewMap }) {
+  const { booking, slot } = popup;
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+        <p className="eyebrow">{booking.status === "held" ? "SLOT HELD" : "SLOT ALLOCATED"}</p>
+        <h2>Slot {slot.code} allocated</h2>
+        <p className="muted">
+          {slot.floorLabel} · Zone {slot.zone} · {slot.position === "front" ? "Front bay" : "Rear bay"}
+          <br />
+          {booking.vehicle} · Gate {booking.gate} · Departure {minutesToTime(booking.earliest)}–{minutesToTime(booking.latest)}
+        </p>
+        <p>{booking.reason}</p>
+        <p className="muted">
+          Directions: Enter Gate {booking.gate} → central aisle → Zone {slot.zone}, Row {slot.row}.
+        </p>
+        <div className="heroActions">
+          {onViewMap && (
+            <button type="button" className="primary" onClick={onViewMap}>
+              View on map
+            </button>
+          )}
+          <button type="button" className="secondary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

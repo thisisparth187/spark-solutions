@@ -1,0 +1,43 @@
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "Request failed");
+    error.data = data;
+    throw error;
+  }
+  return data;
+}
+
+export const api = {
+  state: () => request("/api/state"),
+  book: (payload) =>
+    request("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
+  confirm: (id) => request(`/api/bookings/${id}/confirm`, { method: "POST" }),
+  release: (id) => request(`/api/bookings/${id}/release`, { method: "POST" }),
+  revise: (id, payload) =>
+    request(`/api/bookings/${id}/revise`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  move: (id, slotId) =>
+    request(`/api/bookings/${id}/move`, {
+      method: "POST",
+      body: JSON.stringify({ slotId }),
+    }),
+  reset: () => request("/api/reset", { method: "POST" }),
+};
+
+export function timeToMinutes(value) {
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export function minutesToTime(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
