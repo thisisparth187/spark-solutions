@@ -638,33 +638,16 @@ function Login({ onLogin }) {
         </div>
         {mode === "register" && (
           <>
-            <div className="roleGrid">
-              {[
-                ["driver", "Driver"],
-                ["gate-a", "Gate A volunteer"],
-                ["gate-b", "Gate B volunteer"],
-                ["manager", "Admin"],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={role === value ? "role on" : "role"}
-                  onClick={() => setRole(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
             <label>
               Full name
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required />
             </label>
-            {role === "driver" && (
+            {
               <label>
                 Vehicle number
                 <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} placeholder="MH12-AB-1234" />
               </label>
-            )}
+            }
           </>
         )}
         <label>

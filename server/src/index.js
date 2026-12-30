@@ -76,9 +76,26 @@ function validateBooking(body) {
 const users = new Map();
 const sessions = new Map();
 
+// Seeded admin only. Admin accounts can never be created from signup.
+const ADMIN_PHONE = process.env.ADMIN_PHONE || "9000000001";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+
 function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return { salt, hash: scryptSync(password, salt, 64).toString("hex") };
 }
+{
+  const { salt, hash } = hashPassword(ADMIN_PASSWORD);
+  users.set(ADMIN_PHONE, {
+    id: "admin-1",
+    name: "Admin",
+    phone: ADMIN_PHONE,
+    vehicle: null,
+    role: "admin",
+    salt,
+    hash,
+  });
+}
+
 function publicUser(user) {
   return {
     id: user.id,
@@ -95,7 +112,8 @@ function issueSession(user) {
 }
 
 app.post("/api/auth/register", (req, res) => {
-  const { name, phone, vehicle, password, role = "driver" } = req.body || {};
+  const { name, phone, vehicle, password } = req.body || {};
+  const role = "driver"; // signup always creates a driver, never admin
   const cleanPhone = String(phone || "").replace(/[\s-]/g, "");
   if (!NAME_PATTERN.test(String(name || "").trim()))
     return res.status(400).json({ error: "Enter a valid name." });
@@ -103,8 +121,6 @@ app.post("/api/auth/register", (req, res) => {
     return res.status(400).json({ error: "Enter a valid 10-digit phone number." });
   if (!password || String(password).length < 6)
     return res.status(400).json({ error: "Password must be at least 6 characters." });
-  if (!["driver", "gate-a", "gate-b", "manager"].includes(role))
-    return res.status(400).json({ error: "Select a valid role." });
   if (role === "driver" && vehicle && !VEHICLE_PATTERN.test(normalizeVehicle(vehicle)))
     return res.status(400).json({ error: "Enter a valid vehicle number like MH12-AB-1234." });
   if (users.has(cleanPhone))
