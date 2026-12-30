@@ -60,7 +60,7 @@ function Bay({ slot, allocated, selected, onSelect, registerBay }) {
   );
 }
 
-function Zone({ zone, pattern, divider, slots, allocatedId, selectedId, onSelect, registerBay }) {
+function Zone({ zone, pattern, divider, slots, allocatedIds, selectedId, onSelect, registerBay }) {
   const rows = [1, 2, 3, 4].map((row) => slots.filter((slot) => slot.row === row));
   return (
     <div className={`zone pattern-${pattern}`}>
@@ -69,17 +69,17 @@ function Zone({ zone, pattern, divider, slots, allocatedId, selectedId, onSelect
       </div>
       <div className="slotGrid">
         {rows[0].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
+          <Bay key={slot.id} slot={slot} allocated={allocatedIds.includes(slot.id)} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         {rows[1].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
+          <Bay key={slot.id} slot={slot} allocated={allocatedIds.includes(slot.id)} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         <div className="wall">{divider}</div>
         {rows[2].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
+          <Bay key={slot.id} slot={slot} allocated={allocatedIds.includes(slot.id)} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         {rows[3].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
+          <Bay key={slot.id} slot={slot} allocated={allocatedIds.includes(slot.id)} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
       </div>
     </div>
@@ -93,6 +93,7 @@ export default function ParkingMap({
   selected,
   setSelected,
   allocatedId,
+  allocatedIds = [],
   popupLabel,
   children,
 }) {
@@ -247,7 +248,7 @@ export default function ParkingMap({
 
   const booking = selected?.booking;
   const statusLabel =
-    selected?.id === allocatedId
+    allocatedIds.includes(selected?.id)
       ? "YOUR SLOT"
       : selected?.status === "confirmed"
         ? "BOOKED SLOT"
@@ -264,7 +265,7 @@ export default function ParkingMap({
       pattern={FLOOR_DESIGNS[floor].patterns[zone]}
       divider={FLOOR_DESIGNS[floor].divider}
       slots={floorSlots.filter((slot) => slot.zone === zone)}
-      allocatedId={allocatedId}
+      allocatedIds={allocatedIds}
       selectedId={selected?.id}
       onSelect={selectSlot}
       registerBay={registerBay}

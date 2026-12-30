@@ -200,10 +200,10 @@ export default function App() {
           setFloor={setFloor}
           selected={selected}
           setSelected={setSelected}
-          allocatedId={
-            allocated?.slotId ||
-            state.slots.find((slot) => ownsBooking(slot.booking))?.id
-          }
+          allocatedId={allocated?.slotId}
+          allocatedIds={state.slots
+            .filter((slot) => ownsBooking(slot.booking))
+            .map((slot) => slot.id)}
         >
           {selected?.booking && ownsBooking(selected.booking) && (
             <SlotActions
