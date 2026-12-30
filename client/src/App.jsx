@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, minutesToTime, timeToMinutes } from "./api.js";
 import ParkingMap from "./components/ParkingMap.jsx";
 import { heroCarImage } from "./assets/heroCar.js";
+import QRCode from "qrcode";
 
 const emptyState = {
   counts: { total: 0, available: 0, booked: 0, held: 0 },
@@ -12,7 +13,12 @@ const emptyState = {
 };
 
 export default function App() {
-  const [page, setPage] = useState("landing");
+  const [page, setPage] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return window.location.pathname === "/book" || params.has("gate")
+      ? "booking"
+      : "landing";
+  });
   const [state, setState] = useState(emptyState);
   const [error, setError] = useState("");
   const [session, setSession] = useState(() => {
@@ -180,6 +186,7 @@ export default function App() {
         <nav>
           <button type="button" onClick={() => go("landing")}>How it works</button>
           <button type="button" onClick={() => go("map")}>Live map</button>
+          <button type="button" onClick={() => go("qr")}>Gate QR</button>
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
           </button>
@@ -203,6 +210,7 @@ export default function App() {
           }}
         />
       )}
+      {page === "qr" && <GateQrPanel />}
       {page === "booking" && (
         <Booking
           state={state}
@@ -437,11 +445,100 @@ function Login({ onLogin }) {
   );
 }
 
+function GateQrPanel() {
+  const [baseUrl, setBaseUrl] = useState(window.location.origin);
+  const [boards, setBoards] = useState({});
+  const cleanBase = baseUrl.replace(/\/$/, "");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function generate() {
+      const next = {};
+      for (const gate of ["A", "B"]) {
+        const url = `${cleanBase}/book?gate=${gate}`;
+        next[gate] = {
+          url,
+          image: await QRCode.toDataURL(url, {
+            width: 720,
+            margin: 2,
+            color: { dark: "#000000", light: "#ffffff" },
+          }),
+        };
+      }
+      if (!cancelled) setBoards(next);
+    }
+    generate();
+    return () => {
+      cancelled = true;
+    };
+  }, [cleanBase]);
+
+  return (
+    <section className="qrPage">
+      <div className="qrHead">
+        <div>
+          <h1>Gate QR boards</h1>
+          <p className="muted">
+            Print one board for each gate. Scanning opens the booking page
+            with that gate pre-selected. No app, no typing.
+          </p>
+        </div>
+        <label className="qrBaseUrl">
+          Website URL
+          <input
+            value={baseUrl}
+            onChange={(event) => setBaseUrl(event.target.value)}
+            placeholder="https://yourapp.com"
+          />
+          <small>Change this if the website URL changes. QR codes regenerate automatically.</small>
+        </label>
+      </div>
+
+      <div className="qrGrid">
+        {["A", "B"].map((gate) => (
+          <article className="qrBoard" key={gate}>
+            <p className="qrBoardGate">GATE {gate}</p>
+            <h2>Scan to book your parking slot</h2>
+            {boards[gate] ? (
+              <img src={boards[gate].image} alt={`QR code for Gate ${gate} parking booking`} />
+            ) : (
+              <div className="qrPlaceholder">Generating…</div>
+            )}
+            <p className="qrInstruction">
+              Point your phone camera at the QR code, fill in your details
+              and departure time, and the system will assign you a bay.
+              Please do not choose a bay yourself — park only in the bay
+              shown on your screen.
+            </p>
+            <p className="qrTypedUrl">{boards[gate]?.url}</p>
+            <div className="qrActions">
+              <a
+                className="primary small qrDownload"
+                href={boards[gate]?.image}
+                download={`spark-gate-${gate.toLowerCase()}-qr.png`}
+              >
+                Download QR
+              </a>
+              <button type="button" className="secondary small" onClick={() => window.print()}>
+                Print board
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Booking({ state, session, onBook, go, onReset }) {
   const [vehicle, setVehicle] = useState(session?.vehicle || "");
   const [driverName, setDriverName] = useState(session?.name || "");
   const [contact, setContact] = useState("");
-  const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
+  const [gate, setGate] = useState(() => {
+    const fromQr = new URLSearchParams(window.location.search).get("gate");
+    if (fromQr === "A" || fromQr === "B") return fromQr;
+    return session?.role === "gate-b" ? "B" : "A";
+  });
   const [floor, setFloor] = useState("any");
   const [arrival, setArrival] = useState("12:30");
   const [earliest, setEarliest] = useState("13:30");
