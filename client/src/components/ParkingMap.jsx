@@ -21,7 +21,7 @@ function Bay({ slot, allocated, selected, onSelect, registerBay }) {
   return (
     <button
       type="button"
-      ref={(element) => registerBay(slot.id, element)}
+      ref={(element) => registerBay?.(slot.id, element)}
       aria-label={`Slot ${slot.code}`}
       className={`bay ${status} ${selected ? "sel" : ""}`}
       onClick={() => onSelect(slot)}
@@ -46,17 +46,17 @@ function Zone({ zone, slots, allocatedId, selectedId, onSelect, registerBay }) {
       </div>
       <div className="slotGrid">
         {rows[0].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} />
+          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         {rows[1].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} />
+          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         <div className="wall">WALL</div>
         {rows[2].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} />
+          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
         {rows[3].map((slot) => (
-          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} />
+          <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} registerBay={registerBay} />
         ))}
       </div>
     </div>
@@ -78,12 +78,28 @@ export default function ParkingMap({
   const pointers = useRef(new Map());
   const moved = useRef(0);
   const lastDist = useRef(0);
-  const [view, setView] = useState({ scale: 0.42, tx: -120, ty: -70 });
+  const [view, setView] = useState({ scale: 0.5, tx: 0, ty: 70 });
 
   const [popupPos, setPopupPos] = useState(null);
   const floorSlots = state.slots.filter((slot) => slot.floor === floor);
   const freeCount = (floorId) =>
     state.slots.filter((slot) => slot.floor === floorId && slot.status === "available").length;
+
+  function fitView() {
+    const rect = mapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const scale = Math.min(rect.width / 2520, rect.height / 1540) * 1.04;
+    setView({
+      scale,
+      tx: (rect.width - 2520 * scale) / 2,
+      ty: Math.max(64, (rect.height - 1540 * scale) / 2),
+    });
+  }
+
+  useEffect(() => {
+    fitView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function registerBay(id, element) {
     if (element) bayRefs.current.set(id, element);
@@ -276,7 +292,7 @@ export default function ParkingMap({
         <button type="button" onClick={() => zoom(0.8)} aria-label="Zoom out">−</button>
         <button
           type="button"
-          onClick={() => setView({ scale: 0.42, tx: -120, ty: -70 })}
+          onClick={fitView}
           aria-label="Recenter"
         >
           ◎
