@@ -88,3 +88,18 @@ alter table public.bookings add column if not exists arrival_time time;
 alter table public.bookings add column if not exists checkin_token text;
 alter table public.bookings add column if not exists checked_in_at timestamptz;
 notify pgrst, 'reload schema';
+
+-- 9. User accounts for login (password stored only as salted hash).
+create table if not exists public.users (
+  id text primary key,
+  name text not null,
+  phone text not null unique,
+  vehicle text,
+  role text not null default 'driver',
+  password_salt text not null,
+  password_hash text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.users enable row level security;
+grant all privileges on table public.users to service_role;
+notify pgrst, 'reload schema';

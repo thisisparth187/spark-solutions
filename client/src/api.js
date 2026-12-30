@@ -28,6 +28,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ slotId }),
     }),
+  register: (payload) =>
+    request("/api/auth/register", { method: "POST", body: JSON.stringify(payload) }),
+  login: (payload) =>
+    request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  logout: (token) =>
+    request("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    }),
   checkin: (payload, gate) =>
     request("/api/checkin", { method: "POST", body: JSON.stringify({ payload, gate }) }),
   checkinManual: (vehicle, gate) =>

@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import cors from "cors";
 import express from "express";
 import { allocate, checkPair, suggestReplacement } from "./allocator.js";
@@ -71,6 +71,83 @@ function validateBooking(body) {
     errors.arrival = "Arrival must be before earliest departure.";
   return errors;
 }
+
+
+const users = new Map();
+const sessions = new Map();
+
+function hashPassword(password, salt = randomBytes(16).toString("hex")) {
+  return { salt, hash: scryptSync(password, salt, 64).toString("hex") };
+}
+function publicUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    phone: user.phone,
+    vehicle: user.vehicle,
+    role: user.role,
+  };
+}
+function issueSession(user) {
+  const token = randomBytes(32).toString("hex");
+  sessions.set(token, user.id);
+  return token;
+}
+
+app.post("/api/auth/register", (req, res) => {
+  const { name, phone, vehicle, password, role = "driver" } = req.body || {};
+  const cleanPhone = String(phone || "").replace(/[\s-]/g, "");
+  if (!NAME_PATTERN.test(String(name || "").trim()))
+    return res.status(400).json({ error: "Enter a valid name." });
+  if (!PHONE_PATTERN.test(cleanPhone))
+    return res.status(400).json({ error: "Enter a valid 10-digit phone number." });
+  if (!password || String(password).length < 6)
+    return res.status(400).json({ error: "Password must be at least 6 characters." });
+  if (!["driver", "gate-a", "gate-b", "manager"].includes(role))
+    return res.status(400).json({ error: "Select a valid role." });
+  if (role === "driver" && vehicle && !VEHICLE_PATTERN.test(normalizeVehicle(vehicle)))
+    return res.status(400).json({ error: "Enter a valid vehicle number like MH12-AB-1234." });
+  if (users.has(cleanPhone))
+    return res.status(409).json({ error: "Account already exists. Please login." });
+  const { salt, hash } = hashPassword(String(password));
+  const user = {
+    id: `user-${Date.now()}-${randomBytes(4).toString("hex")}`,
+    name: String(name).trim(),
+    phone: cleanPhone,
+    vehicle: vehicle ? String(vehicle).trim().toUpperCase() : null,
+    role,
+    salt,
+    hash,
+  };
+  users.set(cleanPhone, user);
+  return res.status(201).json({ user: publicUser(user), token: issueSession(user) });
+});
+
+app.post("/api/auth/login", (req, res) => {
+  const cleanPhone = String(req.body?.phone || "").replace(/[\s-]/g, "");
+  const user = users.get(cleanPhone);
+  if (!user) return res.status(401).json({ error: "Account not found. Please sign up first." });
+  const { hash } = hashPassword(String(req.body?.password || ""), user.salt);
+  const given = Buffer.from(hash);
+  const expected = Buffer.from(user.hash);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    return res.status(401).json({ error: "Wrong password." });
+  return res.json({ user: publicUser(user), token: issueSession(user) });
+});
+
+app.get("/api/auth/me", (req, res) => {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const userId = sessions.get(token);
+  const user = [...users.values()].find((candidate) => candidate.id === userId);
+  if (!user) return res.status(401).json({ error: "Session expired. Please login again." });
+  return res.json({ user: publicUser(user) });
+});
+
+app.post("/api/auth/logout", (req, res) => {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  sessions.delete(token);
+  return res.json({ ok: true });
+});
 
 function ticketFor(booking) {
   return {

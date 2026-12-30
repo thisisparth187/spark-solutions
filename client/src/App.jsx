@@ -198,6 +198,19 @@ export default function App() {
           <button type="button" onClick={() => go("login")}>
             {session ? session.name : "Login"}
           </button>
+          {session && (
+            <button
+              type="button"
+              onClick={async () => {
+                try { await api.logout(session.token); } catch {}
+                setSession(null);
+                localStorage.removeItem("spark-session");
+                go("landing");
+              }}
+            >
+              Logout
+            </button>
+          )}
           <button type="button" className="primary small" onClick={() => go("booking")}>
             Book a slot
           </button>
@@ -420,57 +433,189 @@ function Landing({ state, go }) {
       <section className="stepsSection">
         <h2>How it works</h2>
         <div className="cardGrid">
-          <article><span>1</span><h3>Enter departure time</h3><p>Driver gives earliest and latest departure, vehicle number and gate.</p></article>
-          <article><span>2</span><h3>SPARK checks every lane</h3><p>Front bays are given only when the driver clears out before the rear car needs exit.</p></article>
-          <article><span>3</span><h3>Explore the map</h3><p>Full-screen parking map with floors, zones, wall, gates and live slot status.</p></article>
+          <article><span>1</span><h3>Book by departure time</h3><p>Enter arrival, earliest and latest departure, vehicle number and gate.</p></article>
+          <article><span>2</span><h3>Get your ticket QR</h3><p>SPARK assigns the tightest safe bay and gives you a one-time entry ticket.</p></article>
+          <article><span>3</span><h3>Scan at the gate</h3><p>Volunteer scans your ticket, checks you in, and directs you to your bay on the live map.</p></article>
         </div>
       </section>
+
+      <section className="landingSplit">
+        <div>
+          <p className="landingEyebrow">Why departure time matters</p>
+          <h2>No car gets trapped.</h2>
+          <p>
+            In a festival ground, cars park nose-to-tail in lanes. If the
+            front car stays late, the rear car cannot leave. SPARK checks
+            every front and rear pair before assigning a bay, with a
+            15-minute exit allowance, so the car that leaves first is
+            always in front.
+          </p>
+          <ul className="landingList">
+            <li>Tightest safe fit, not random allocation</li>
+            <li>Departure revision with blocked-pair warning</li>
+            <li>Volunteer-approved move if your plan changes</li>
+            <li>No-show bays auto-released for the waitlist</li>
+          </ul>
+        </div>
+        <div className="landingCard">
+          <h3>Your entry ticket</h3>
+          <div className="miniTicket">
+            <span>SPARK TICKET</span>
+            <b>Bay A11 · Ground</b>
+            <p>Show the QR at the gate. One scan checks you in. A second scan shows already checked in.</p>
+          </div>
+          <button type="button" className="primary wide" onClick={() => go("booking")}>
+            Book and get ticket
+          </button>
+        </div>
+      </section>
+
+      <section className="stepsSection">
+        <h2>Three floors, one live map</h2>
+        <div className="cardGrid">
+          <article><span>G</span><h3>Festival Ground</h3><p>Grey asphalt, vertical, angled and horizontal zones with a central wall.</p></article>
+          <article><span>1</span><h3>Office Deck</h3><p>Warm deck, planter divider and accessible bays near entry.</p></article>
+          <article><span>2</span><h3>Rooftop Deck</h3><p>Open-sky deck, solar canopy divider and EV bays.</p></article>
+        </div>
+      </section>
+
+      <section className="faqSection">
+        <h2>Questions</h2>
+        {[
+          ["Can I choose my own bay?", "No. SPARK assigns the safest bay for your departure window so nobody gets trapped."],
+          ["What if my departure time changes?", "Revise it from your slot card. If it blocks another car, SPARK suggests a replacement bay for volunteer approval."],
+          ["What if my phone dies at the gate?", "The volunteer can check you in manually by vehicle number, with the same verification."],
+          ["What happens if I never arrive?", "Your bay is auto-released after your departure window so the waitlist can use it."],
+        ].map(([question, answer]) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </section>
+
+      <section className="landingCta">
+        <h2>Park by departure time, not by luck.</h2>
+        <button type="button" className="primary heroCta" onClick={() => go("booking")}>
+          Book a slot
+        </button>
+      </section>
+
+      <footer className="landingFooter">
+        <b>SPARK</b>
+        <span>Smart Parking Allocator · Team KataChamach · CODEATHON, PVG Tech Fiesta</span>
+      </footer>
     </>
   );
 }
 
 function Login({ onLogin }) {
+  const [mode, setMode] = useState("login");
   const [role, setRole] = useState("driver");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [vehicle, setVehicle] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setAuthError("");
+    setBusy(true);
+    try {
+      const result =
+        mode === "register"
+          ? await api.register({ name, phone, vehicle, password, role })
+          : await api.login({ phone, password });
+      onLogin({ ...result.user, token: result.token });
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="formPage">
-      <form
-        className="card formCard"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onLogin({ role, name: name || "Guest", vehicle });
-        }}
-      >
-        <h1>Login</h1>
-        <p className="muted">Demo login for the hackathon build. Choose your role to continue.</p>
-        <div className="roleGrid">
-          {[
-            ["driver", "Driver"],
-            ["gate-a", "Gate A volunteer"],
-            ["gate-b", "Gate B volunteer"],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={role === value ? "role on" : "role"}
-              onClick={() => setRole(value)}
-            >
-              {label}
-            </button>
-          ))}
+      <form className="card formCard" onSubmit={submit}>
+        <h1>{mode === "register" ? "Create account" : "Welcome back"}</h1>
+        <p className="muted">
+          {mode === "register"
+            ? "One account for booking, ticket QR and faster check-in."
+            : "Login with your phone number and password."}
+        </p>
+        <div className="authTabs">
+          <button type="button" className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>
+            Login
+          </button>
+          <button type="button" className={mode === "register" ? "on" : ""} onClick={() => setMode("register")}>
+            Sign up
+          </button>
         </div>
-        <label>
-          Name
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
-        </label>
-        {role === "driver" && (
-          <label>
-            Vehicle number
-            <input value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
-          </label>
+        {mode === "register" && (
+          <>
+            <div className="roleGrid">
+              {[
+                ["driver", "Driver"],
+                ["gate-a", "Gate A volunteer"],
+                ["gate-b", "Gate B volunteer"],
+                ["manager", "Manager"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={role === value ? "role on" : "role"}
+                  onClick={() => setRole(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label>
+              Full name
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required />
+            </label>
+            {role === "driver" && (
+              <label>
+                Vehicle number
+                <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} placeholder="MH12-AB-1234" />
+              </label>
+            )}
+          </>
         )}
-        <button type="submit" className="primary wide">Continue</button>
+        <label>
+          Phone number
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="9876543210" required />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Minimum 6 characters"
+            required
+          />
+        </label>
+        {authError && <div className="inlineError">{authError}</div>}
+        <button type="submit" className="primary wide" disabled={busy}>
+          {busy ? "Please wait…" : mode === "register" ? "Create account" : "Login"}
+        </button>
+        <button
+          type="button"
+          className="secondary wide"
+          onClick={() => {
+            setMode("register");
+            setName("Parth Mangire");
+            setPhone("9876543210");
+            setVehicle("MH12-AB-1234");
+            setPassword("spark123");
+            setRole("driver");
+          }}
+        >
+          Autofill demo account
+        </button>
       </form>
     </section>
   );
@@ -669,7 +814,7 @@ function CheckinPanel({ onState }) {
 function Booking({ state, session, onBook, go, onReset }) {
   const [vehicle, setVehicle] = useState(session?.vehicle || "");
   const [driverName, setDriverName] = useState(session?.name || "");
-  const [contact, setContact] = useState("");
+  const [contact, setContact] = useState(session?.phone || "");
   const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
   const [floor, setFloor] = useState("any");
   const [arrival, setArrival] = useState("12:30");
