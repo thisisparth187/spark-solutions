@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { minutesToTime } from "../api.js";
 import Car, { shadeFor } from "./Car.jsx";
 
@@ -8,7 +8,9 @@ const FLOORS = [
   { id: "F2", label: "Floor 2" },
 ];
 
-function Bay({ slot, allocated, selected, onSelect }) {
+const ZONE_PATTERNS = { A: "vertical", B: "vertical", C: "angled", D: "angled", E: "horizontal", F: "horizontal" };
+
+function Bay({ slot, allocated, selected, onSelect, registerBay }) {
   const status = allocated
     ? "alloc"
     : slot.status === "confirmed"
@@ -19,21 +21,29 @@ function Bay({ slot, allocated, selected, onSelect }) {
   return (
     <button
       type="button"
+      ref={(element) => registerBay(slot.id, element)}
       aria-label={`Slot ${slot.code}`}
       className={`bay ${status} ${selected ? "sel" : ""}`}
       onClick={() => onSelect(slot)}
     >
       {slot.status === "confirmed" && <Car fill={allocated ? "#171717" : shadeFor(slot.id)} />}
       {slot.status === "held" && <Car fill="#b5b5b5" />}
+      {allocated && (
+        <span className="bayLabel">
+          {slot.code} · {slot.position.toUpperCase()}
+        </span>
+      )}
     </button>
   );
 }
 
-function Zone({ title, slots, allocatedId, selectedId, onSelect }) {
+function Zone({ zone, slots, allocatedId, selectedId, onSelect, registerBay }) {
   const rows = [1, 2, 3, 4].map((row) => slots.filter((slot) => slot.row === row));
   return (
-    <div>
-      <div className="zoneLabel">{title}</div>
+    <div className={`zone pattern-${ZONE_PATTERNS[zone]}`}>
+      <div className="zoneLabel">
+        ZONE {zone} <small>{ZONE_PATTERNS[zone]}</small>
+      </div>
       <div className="slotGrid">
         {rows[0].map((slot) => (
           <Bay key={slot.id} slot={slot} allocated={slot.id === allocatedId} selected={slot.id === selectedId} onSelect={onSelect} />
@@ -63,21 +73,46 @@ export default function ParkingMap({
   children,
 }) {
   const mapRef = useRef(null);
+  const worldRef = useRef(null);
+  const bayRefs = useRef(new Map());
   const pointers = useRef(new Map());
   const moved = useRef(0);
   const lastDist = useRef(0);
-  const [view, setView] = useState({ scale: 0.52, tx: -110, ty: -80 });
+  const [view, setView] = useState({ scale: 0.42, tx: -120, ty: -70 });
 
+  const [popupPos, setPopupPos] = useState(null);
   const floorSlots = state.slots.filter((slot) => slot.floor === floor);
   const freeCount = (floorId) =>
     state.slots.filter((slot) => slot.floor === floorId && slot.status === "available").length;
+
+  function registerBay(id, element) {
+    if (element) bayRefs.current.set(id, element);
+    else bayRefs.current.delete(id);
+  }
+
+  useEffect(() => {
+    if (!selected) {
+      setPopupPos(null);
+      return;
+    }
+    const element = bayRefs.current.get(selected.id);
+    const world = worldRef.current;
+    if (!element || !world) return;
+    const bayRect = element.getBoundingClientRect();
+    const worldRect = world.getBoundingClientRect();
+    const x = (bayRect.left - worldRect.left) / view.scale;
+    const y = (bayRect.top - worldRect.top) / view.scale;
+    const w = bayRect.width / view.scale;
+    setPopupPos({ x: x > 2050 ? x - 340 : x + w + 16, y: Math.max(76, y - 24) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id, floor, state.slots.length]);
 
   function zoom(factor, cx, cy) {
     const rect = mapRef.current.getBoundingClientRect();
     const x = cx ?? rect.width / 2;
     const y = cy ?? rect.height / 2;
     setView((current) => {
-      const scale = Math.min(2, Math.max(0.45, current.scale * factor));
+      const scale = Math.min(2, Math.max(0.32, current.scale * factor));
       return {
         scale,
         tx: x - (x - current.tx) * (scale / current.scale),
@@ -87,7 +122,7 @@ export default function ParkingMap({
   }
 
   function onPointerDown(event) {
-    if (event.target.closest(".mapUi")) return;
+    if (event.target.closest(".mapUi") || event.target.closest(".slotPopup")) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     moved.current = 0;
     mapRef.current.setPointerCapture(event.pointerId);
@@ -127,12 +162,26 @@ export default function ParkingMap({
   const booking = selected?.booking;
   const statusLabel =
     selected?.id === allocatedId
-      ? "Allocated to you"
+      ? "YOUR SLOT"
       : selected?.status === "confirmed"
-        ? "Booked"
+        ? "BOOKED SLOT"
         : selected?.status === "held"
-          ? "Temporarily held"
-          : "Available";
+          ? "HELD SLOT"
+          : "AVAILABLE SLOT";
+  const duration = booking
+    ? `${minutesToTime(booking.earliest)} – ${minutesToTime(booking.latest)}`
+    : "Free to allocate";
+  const zoneBlock = (zone) => (
+    <Zone
+      key={zone}
+      zone={zone}
+      slots={floorSlots.filter((slot) => slot.zone === zone)}
+      allocatedId={allocatedId}
+      selectedId={selected?.id}
+      onSelect={selectSlot}
+      registerBay={registerBay}
+    />
+  );
 
   return (
     <div
@@ -149,6 +198,7 @@ export default function ParkingMap({
     >
       <div
         className="mapWorld"
+        ref={worldRef}
         style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}
       >
         <div className="mapRoad top">
@@ -156,49 +206,58 @@ export default function ParkingMap({
           <span>EXIT →</span>
         </div>
         <div className="mapBoard">
-          <Zone
-            title="ZONE A"
-            slots={floorSlots.filter((slot) => slot.zone === "A")}
-            allocatedId={allocatedId}
-            selectedId={selected?.id}
-            onSelect={selectSlot}
-          />
-          <div className="aisle">CENTRAL AISLE</div>
-          <Zone
-            title="ZONE B"
-            slots={floorSlots.filter((slot) => slot.zone === "B")}
-            allocatedId={allocatedId}
-            selectedId={selected?.id}
-            onSelect={selectSlot}
-          />
+          {zoneBlock("A")}
+          <div className="aisle">AISLE</div>
+          {zoneBlock("B")}
+          <div className="aisle">AISLE</div>
+          {zoneBlock("C")}
           <div className="crossAisle">CENTRAL CROSS AISLE →</div>
-          <Zone
-            title="ZONE C"
-            slots={floorSlots.filter((slot) => slot.zone === "C")}
-            allocatedId={allocatedId}
-            selectedId={selected?.id}
-            onSelect={selectSlot}
-          />
-          <div className="aisle">CENTRAL AISLE</div>
-          <Zone
-            title="ZONE D"
-            slots={floorSlots.filter((slot) => slot.zone === "D")}
-            allocatedId={allocatedId}
-            selectedId={selected?.id}
-            onSelect={selectSlot}
-          />
+          {zoneBlock("D")}
+          <div className="aisle">AISLE</div>
+          {zoneBlock("E")}
+          <div className="aisle">AISLE</div>
+          {zoneBlock("F")}
         </div>
         <div className="mapRoad bottom">
           <span>← EXIT</span>
           <span>← ENTRY · GATE B</span>
         </div>
+        {selected && popupPos && (
+          <div
+            className="slotPopup"
+            style={{ left: popupPos.x, top: popupPos.y }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <div className="slotPopupHead">
+              <span>{statusLabel}</span>
+              <button type="button" aria-label="Close" onClick={() => setSelected(null)}>
+                ×
+              </button>
+            </div>
+            <div className="slotPopupTitle">
+              Slot {selected.code} · {selected.position === "front" ? "Front" : "Rear"}
+            </div>
+            <div className="slotPopupMeta">
+              {selected.floorLabel} · Zone {selected.zone}
+              {booking ? ` · ${booking.vehicle} · Gate ${booking.gate}` : ""}
+            </div>
+            <div className="slotPopupDuration">
+              <small>DURATION</small>
+              <b>{duration}</b>
+              {booking?.margin !== null && booking?.margin !== undefined && (
+                <span className="marginChip">Margin {booking.margin} min</span>
+              )}
+            </div>
+            {children}
+          </div>
+        )}
       </div>
 
       <div className="mapUi searchBar">
         <b>SPARK Parking</b>
         <span>Festival Parking · drag to explore</span>
       </div>
-      <div className="mapUi mapHint">Drag to pan · Scroll to zoom</div>
+      <div className="mapUi mapHint">Drag to pan · Scroll to zoom · Click your car</div>
       <div className="mapUi floorPicker">
         {FLOORS.map((item) => (
           <button
@@ -217,7 +276,7 @@ export default function ParkingMap({
         <button type="button" onClick={() => zoom(0.8)} aria-label="Zoom out">−</button>
         <button
           type="button"
-          onClick={() => setView({ scale: 0.52, tx: -110, ty: -80 })}
+          onClick={() => setView({ scale: 0.42, tx: -120, ty: -70 })}
           aria-label="Recenter"
         >
           ◎
@@ -229,26 +288,6 @@ export default function ParkingMap({
         <span><i className="swatch allocSwatch" />Allocated to you</span>
       </div>
 
-      {selected && (
-        <div className="mapUi bottomSheet">
-          <div>
-            <b>
-              Slot {selected.code}
-              <span className="muted">
-                {" "}· {selected.floorLabel} · Zone {selected.zone} ·{" "}
-                {selected.position === "front" ? "Front bay" : "Rear bay (wall side)"}
-              </span>
-            </b>
-            <div className="muted">
-              {booking
-                ? `${booking.vehicle} · Gate ${booking.gate} · Departure ${minutesToTime(booking.earliest)}–${minutesToTime(booking.latest)}${booking.margin !== null ? ` · Safety margin ${booking.margin} min` : ""}`
-                : "This bay is available for allocation."}
-            </div>
-            {children}
-          </div>
-          <span className="badge">{statusLabel}</span>
-        </div>
-      )}
     </div>
   );
 }

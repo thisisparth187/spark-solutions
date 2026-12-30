@@ -6,9 +6,9 @@ import { seedBookings } from "../src/seed.js";
 
 const slots = buildSlots();
 
-test("map has 128 slots per floor across Zones A-D", () => {
-  assert.equal(slots.length, 384);
-  assert.equal(slots.filter((slot) => slot.floor === "G").length, 128);
+test("map has 192 slots per floor across Zones A-F", () => {
+  assert.equal(slots.length, 576);
+  assert.equal(slots.filter((slot) => slot.floor === "G").length, 192);
 });
 
 test("tightest safe front bay wins for a 14:30 departure", () => {

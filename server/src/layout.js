@@ -1,6 +1,6 @@
-// Parking layout: 3 floors, Zones A-D, 8 columns, 4 rows per zone.
-// 128 slots per floor, 384 total. Zones A/B above the central cross aisle,
-// Zones C/D below it.
+// Parking layout: 3 floors, Zones A-F, 8 columns, 4 rows per zone.
+// 192 slots per floor, 576 total. Zones A-C above the central cross aisle,
+// Zones D-F below it. Zone patterns: A/B vertical, C/D angled, E/F horizontal.
 // Rows 1-2 form a pair above the wall (row 1 = front, row 2 = rear).
 // Rows 3-4 form a pair below the wall (row 4 = front, row 3 = rear).
 export const FLOORS = [
@@ -8,7 +8,7 @@ export const FLOORS = [
   { id: "F1", label: "Floor 1" },
   { id: "F2", label: "Floor 2" },
 ];
-export const ZONES = ["A", "B", "C", "D"];
+export const ZONES = ["A", "B", "C", "D", "E", "F"];
 export const EXIT_ALLOWANCE_MINUTES = 15;
 export const HOLD_MINUTES = 5;
 

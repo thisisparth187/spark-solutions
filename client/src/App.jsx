@@ -25,6 +25,7 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [allocated, setAllocated] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
+  const [toast, setToast] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -57,7 +58,13 @@ export default function App() {
       setAllocated(result.booking);
       setFloor(result.slot.floor);
       setSelected(result.state.slots.find((slot) => slot.id === result.slot.id));
+      setToast(
+        result.booking.status === "held"
+          ? `Slot ${result.slot.code} held for 5 minutes`
+          : `Booking confirmed · Slot ${result.slot.code}`,
+      );
       setPage("map");
+      setTimeout(() => setToast(""), 4200);
     } catch (err) {
       if (err.data?.state) setState(err.data.state);
       setError(err.message);
@@ -134,6 +141,11 @@ export default function App() {
           )}
           {error && <div className="inlineError">{error}</div>}
         </ParkingMap>
+        {toast && (
+          <div className="bookingToast">
+            <span className="toastCheck">✓</span> {toast}
+          </div>
+        )}
         <button type="button" className="backButton" onClick={() => go("booking")}>
           ← Booking
         </button>
