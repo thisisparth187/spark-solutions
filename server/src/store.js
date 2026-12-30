@@ -21,10 +21,13 @@ export async function initStore() {
     const rows = (await loadBookingsFromSupabase()) || [];
     const existingIds = new Set(rows.map((row) => row.id));
     const missingSeed = seedBookings().filter((booking) => !existingIds.has(booking.id));
-    for (const booking of missingSeed) await saveBookingToSupabase(booking);
+    let seeded = 0;
+    for (const booking of missingSeed) {
+      if (await saveBookingToSupabase(booking)) seeded += 1;
+    }
     bookings = [...rows, ...missingSeed];
     console.log(
-      `Loaded ${rows.length} bookings from Supabase; seeded ${missingSeed.length} demo cars into the database.`,
+      `Loaded ${rows.length} bookings from Supabase; seeded ${seeded}/${missingSeed.length} demo cars into the database.`,
     );
   } catch (error) {
     console.error("Supabase load failed, using seed data:", error.message);

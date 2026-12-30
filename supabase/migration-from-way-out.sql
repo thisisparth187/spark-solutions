@@ -61,3 +61,22 @@ grant all privileges on table public.bookings to service_role;
 grant all privileges on table public.alerts to service_role;
 grant all privileges on table public.audit_log to service_role;
 grant all privileges on all sequences in schema public to service_role;
+
+-- 6. Drop the old Way Out lane checks. SPARK rows have slot_id + position
+--    but lane_id is null, which violated bookings_check1
+--    ("lane_id and position must be null together or set together").
+do $$
+declare
+  constraint_row record;
+begin
+  for constraint_row in
+    select conname, conrelid::regclass::text as table_name
+    from pg_constraint
+    where conrelid in ('public.bookings'::regclass, 'public.alerts'::regclass)
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%lane_id%'
+  loop
+    execute format('alter table %s drop constraint %I',
+      constraint_row.table_name, constraint_row.conname);
+  end loop;
+end $$;

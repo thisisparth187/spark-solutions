@@ -93,9 +93,10 @@ export async function saveBookingToSupabase(booking) {
     .single();
   if (error) {
     console.error("Supabase booking save failed:", error.message);
-    return;
+    return false;
   }
   booking.dbId = data.booking_id;
+  return true;
 }
 
 export async function saveLogToSupabase(entry) {
