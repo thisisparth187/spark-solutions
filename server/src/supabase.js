@@ -25,12 +25,15 @@ export function parseSlotId(slotId) {
   const match = /^([A-Z0-9]+)-([A-F])(\d)(\d)$/.exec(slotId || "");
   if (!match) return {};
   const row = Number(match[3]);
+  const col = Number(match[4]);
   return {
     floor: match[1],
     zone: match[2],
     row_no: row,
-    col_no: Number(match[4]),
+    col_no: col,
     position: row === 1 || row === 4 ? "front" : "rear",
+    // Legacy Way Out check: lane_id and position must be set together.
+    lane_id: ((match[2].charCodeAt(0) - 65) * 8 + col - 1) % 8 + 1,
   };
 }
 
