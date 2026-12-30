@@ -1458,3 +1458,13 @@ button { cursor: pointer; }
   .searchBar.logoBar { width: fit-content; padding: 8px 18px; }
   .searchBar.logoBar .mapLogoImg { height: 32px; }
 }
+.mapLogoutButton {
+  top: 18px;
+  bottom: auto;
+  right: 18px;
+}
+.floorPicker { top: 84px; }
+@media (max-width: 700px) {
+  .mapLogoutButton { top: 12px; bottom: auto; right: 12px; }
+  .floorPicker { top: 70px; }
+}

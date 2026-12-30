@@ -347,7 +347,6 @@ export default function ParkingMap({
       <div className="mapUi searchBar logoBar">
         <img src={sparkLogo} alt="Spark Parking" className="mapLogoImg" />
       </div>
-      <div className="mapUi mapHint">Drag to pan · Scroll to zoom · Click your car</div>
       <div className="mapUi floorPicker">
         {FLOORS.map((item) => (
           <button
