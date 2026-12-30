@@ -43,6 +43,7 @@ export function toRow(booking) {
     vehicle_id: booking.vehicle,
     contact: booking.contact || null,
     gate: booking.gate.startsWith("Gate") ? booking.gate : `Gate ${booking.gate}`,
+    ...(booking.bookingDate ? { booking_date: booking.bookingDate } : {}),
     ...(booking.arrival != null
       ? { arrival_time: minutesToDbTime(booking.arrival) }
       : {}),
@@ -69,6 +70,7 @@ export function fromRow(row) {
     contact: row.contact,
     gate: String(row.gate).replace("Gate ", ""),
     slotId: row.slot_id,
+    bookingDate: row.booking_date || null,
     arrival: row.arrival_time ? dbTimeToMinutes(row.arrival_time) : null,
     earliest: dbTimeToMinutes(row.earliest_departure),
     latest: dbTimeToMinutes(row.latest_departure),
@@ -105,7 +107,8 @@ export async function saveBookingToSupabase(booking) {
     error &&
     (error.message.includes("arrival_time") ||
       error.message.includes("checkin_token") ||
-      error.message.includes("checked_in_at"))
+      error.message.includes("checked_in_at") ||
+      error.message.includes("booking_date"))
   ) {
     console.error(
       "Supabase column missing. Run the latest migration SQL (arrival_time, checkin_token, checked_in_at).",
@@ -113,6 +116,7 @@ export async function saveBookingToSupabase(booking) {
     delete row.arrival_time;
     delete row.checkin_token;
     delete row.checked_in_at;
+    delete row.booking_date;
     ({ data, error } = await supabase
       .from("bookings")
       .upsert(row, { onConflict: "request_key" })

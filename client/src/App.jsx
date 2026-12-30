@@ -260,7 +260,7 @@ export default function App() {
         </button>
         <nav>
           {!isAdmin && (
-            <button type="button" onClick={() => go("landing")}>How it works</button>
+            <button type="button" onClick={() => go(session ? "mybookings" : "login")}>View your bookings</button>
           )}
           <button type="button" onClick={() => go("map")}>Live map</button>
           <button type="button" onClick={() => go("login")}>
@@ -302,6 +302,18 @@ export default function App() {
             );
             setPage(adminRole ? "map" : "booking");
           }}
+        />
+      )}
+      {page === "mybookings" && (
+        <MyBookings
+          state={state}
+          session={session}
+          onView={(slot) => {
+            setFloor(slot.floor);
+            setSelected(slot);
+            setPage("map");
+          }}
+          go={go}
         />
       )}
       {page === "booking" && !session && (
@@ -394,8 +406,12 @@ function BookingConfirmation({ confirmation, onViewMap }) {
             </a>
           </div>
         )}
+        <div className="showBookingNote">
+          To show your booking, click <b>Live map</b> below. Your assigned
+          bay will be highlighted in green.
+        </div>
         <button type="button" className="primary wide" onClick={onViewMap}>
-          View on map
+          Live map — show my booking
         </button>
       </div>
     </div>
@@ -687,12 +703,73 @@ function Login({ onLogin }) {
   );
 }
 
+function MyBookings({ state, session, onView, go }) {
+  if (!session) {
+    return (
+      <section className="formPage">
+        <div className="card formCard">
+          <h1>Login to view bookings</h1>
+          <p className="muted">Your bookings are linked to your account.</p>
+          <button type="button" className="primary wide" onClick={() => go("login")}>
+            Login / Sign up
+          </button>
+        </div>
+      </section>
+    );
+  }
+  const mine = state.slots.filter(
+    (slot) =>
+      slot.booking &&
+      (slot.booking.contact === session.phone ||
+        (session.vehicle &&
+          slot.booking.vehicle.replace(/[\s-]/g, "") ===
+            session.vehicle.replace(/[\s-]/g, ""))),
+  );
+  return (
+    <section className="myBookingsPage">
+      <h1>Your bookings</h1>
+      <p className="muted">Bookings for {session.name} · {session.phone}</p>
+      {mine.length === 0 && (
+        <div className="card formCard">
+          <p>No active bookings yet.</p>
+          <button type="button" className="primary wide" onClick={() => go("booking")}>
+            Book a slot
+          </button>
+        </div>
+      )}
+      <div className="myBookingsGrid">
+        {mine.map((slot) => (
+          <article className="myBookingCard" key={slot.id}>
+            <p className="adminEyebrow">{slot.booking.status}</p>
+            <h2>Bay {slot.code} · {slot.floorLabel}</h2>
+            <p>
+              {slot.booking.bookingDate || "Today"} · Arrival{" "}
+              {slot.booking.arrival != null ? minutesToTime(slot.booking.arrival) : "—"}
+              <br />
+              Departure {minutesToTime(slot.booking.earliest)}–
+              {minutesToTime(slot.booking.latest)} · Gate {slot.booking.gate}
+              <br />
+              {slot.booking.vehicle}
+            </p>
+            <button type="button" className="primary wide" onClick={() => onView(slot)}>
+              Live map — show my booking
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Booking({ state, session, onBook, go, onReset }) {
   const [vehicle, setVehicle] = useState(session?.vehicle || "");
   const [driverName, setDriverName] = useState(session?.name || "");
   const [contact, setContact] = useState(session?.phone || "");
   const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
   const [floor, setFloor] = useState("any");
+  const [bookingDate, setBookingDate] = useState(
+    () => new Date().toISOString().slice(0, 10),
+  );
   const [arrival, setArrival] = useState("12:30");
   const [earliest, setEarliest] = useState("13:30");
   const [latest, setLatest] = useState("14:30");
@@ -708,6 +785,9 @@ function Booking({ state, session, onBook, go, onReset }) {
       next.contact = "Enter a valid 10-digit phone number.";
     if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(cleanVehicle))
       next.vehicle = "Enter a valid vehicle number like MH12-AB-1234.";
+    if (!bookingDate) next.bookingDate = "Select a booking date.";
+    else if (bookingDate < new Date().toISOString().slice(0, 10))
+      next.bookingDate = "Booking date cannot be in the past.";
     if (timeToMinutes(arrival) >= timeToMinutes(earliest))
       next.arrival = "Arrival must be before earliest departure.";
     if (timeToMinutes(earliest) > timeToMinutes(latest))
@@ -725,6 +805,7 @@ function Booking({ state, session, onBook, go, onReset }) {
       gate,
       floor,
       mode,
+      bookingDate,
       arrival: timeToMinutes(arrival),
       earliest: timeToMinutes(earliest),
       latest: timeToMinutes(latest),
@@ -755,6 +836,7 @@ function Booking({ state, session, onBook, go, onReset }) {
               setVehicle("MH12-AB-1234");
               setGate("A");
               setFloor("any");
+              setBookingDate(new Date().toISOString().slice(0, 10));
               setArrival("12:30");
               setEarliest("13:30");
               setLatest("14:30");
@@ -806,8 +888,15 @@ function Booking({ state, session, onBook, go, onReset }) {
               </select>
             </label>
             <label>
-              Parking ground
-              <input value="Festival Parking Ground" readOnly />
+              Booking date <span className="req">*</span>
+              <input
+                required
+                type="date"
+                value={bookingDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(event) => setBookingDate(event.target.value)}
+              />
+              {errors.bookingDate && <small className="fieldError">{errors.bookingDate}</small>}
             </label>
           </div>
           <div className="twoCol">
@@ -827,15 +916,21 @@ function Booking({ state, session, onBook, go, onReset }) {
               <input required type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
               {errors.latest && <small className="fieldError">{errors.latest}</small>}
             </label>
-            <label>
-              Exit allowance
-              <input value="15 minutes safety margin" readOnly />
-            </label>
           </div>
         </div>
 
         <div className="bookingCardFoot">
-          <span className="footNote">ⓘ Fill all fields that have asterisk.</span>
+          <span className="footNote">
+            ⓘ Fill all fields that have asterisk.
+            <span
+              className="infoIcon"
+              title="SPARK keeps a 15 minute exit allowance between front and rear cars so nobody gets trapped."
+              aria-label="15 minute exit allowance information"
+            >
+              i
+            </span>
+            <span className="infoText">15 min exit allowance applied</span>
+          </span>
           <div className="footActions">
             <button type="button" className="cancelButton" onClick={() => go("landing")}>
               Cancel

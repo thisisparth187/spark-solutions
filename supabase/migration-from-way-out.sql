@@ -103,3 +103,7 @@ create table if not exists public.users (
 alter table public.users enable row level security;
 grant all privileges on table public.users to service_role;
 notify pgrst, 'reload schema';
+
+-- 10. Booking date (single-tenant parking lot).
+alter table public.bookings add column if not exists booking_date date;
+notify pgrst, 'reload schema';

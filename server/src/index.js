@@ -68,6 +68,10 @@ function validateBooking(body) {
   if (!["A", "B"].includes(body.gate || "A")) errors.gate = "Select Gate A or Gate B.";
   if (!["any", "G", "F1", "F2"].includes(body.floor || "any"))
     errors.floor = "Select a valid floor.";
+  if (!body.bookingDate || !/^\d{4}-\d{2}-\d{2}$/.test(body.bookingDate))
+    errors.bookingDate = "Select a booking date.";
+  else if (body.bookingDate < new Date().toISOString().slice(0, 10))
+    errors.bookingDate = "Booking date cannot be in the past.";
   const arrival = Number(body.arrival);
   const earliest = Number(body.earliest);
   const latest = Number(body.latest);
@@ -194,7 +198,7 @@ app.post("/api/bookings", (req, res) => {
   if (authUser.role !== "driver") {
     return res.status(403).json({ error: "Only drivers can book slots. Admins manage the live map." });
   }
-  const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival } = req.body || {};
+  const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any", arrival, bookingDate } = req.body || {};
   const fieldErrors = validateBooking(req.body || {});
   if (Object.keys(fieldErrors).length > 0) {
     return res.status(400).json({
@@ -226,6 +230,7 @@ app.post("/api/bookings", (req, res) => {
     contact: contact ? String(contact).trim() : null,
     gate,
     slotId: result.slot.id,
+    bookingDate: bookingDate || null,
     arrival: Number.isFinite(Number(arrival)) ? Number(arrival) : null,
     earliest: window.earliest,
     latest: window.latest,
