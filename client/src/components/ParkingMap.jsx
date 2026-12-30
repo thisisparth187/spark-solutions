@@ -143,15 +143,23 @@ export default function ParkingMap({
     const worldRect = world.getBoundingClientRect();
     const centerX = (bayRect.left + bayRect.width / 2 - worldRect.left) / view.scale;
     const centerY = (bayRect.top + bayRect.height / 2 - worldRect.top) / view.scale;
-    const scale = 0.95;
+    const scale = rect.width < 700 ? 0.62 : 0.95;
     setAnimateView(true);
+    const popupOffset = rect.width < 700 ? 72 : 0;
     setView({
       scale,
-      tx: rect.width / 2 - centerX * scale,
+      tx: rect.width / 2 - popupOffset - centerX * scale,
       ty: rect.height / 2 - centerY * scale,
     });
     setTimeout(() => setAnimateView(false), 500);
   }
+
+  useEffect(() => {
+    if (!allocatedId) return undefined;
+    const timer = setTimeout(() => centerOnMySlot(), 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allocatedId]);
 
   useEffect(() => {
     fitView();

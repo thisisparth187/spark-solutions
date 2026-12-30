@@ -1131,3 +1131,24 @@ button { cursor: pointer; }
   .qrGrid { grid-template-columns: 1fr; }
   .qrBoard { page-break-after: always; border: none; }
 }
+@media (max-width: 700px) {
+  .searchBar {
+    width: calc(100% - 24px);
+    top: 10px;
+    padding: 11px 18px;
+  }
+  .mapHint { display: none; }
+  .backButton { top: 70px; left: 12px; padding: 9px 14px; }
+  .floorPicker { top: 70px; right: 12px; transform: scale(.88); transform-origin: top right; }
+  .mapLegend { display: none; }
+  .mapControls { right: 12px; bottom: 14px; }
+  .bookingToast {
+    top: 122px;
+    max-width: calc(100% - 32px);
+    text-align: center;
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .mapControls { left: 12px; right: auto; }
+}

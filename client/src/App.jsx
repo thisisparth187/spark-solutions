@@ -436,7 +436,6 @@ function Login({ onLogin }) {
           <label>
             Vehicle number
             <input value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />
-              {errors.vehicle && <small className="fieldError">{errors.vehicle}</small>}
           </label>
         )}
         <button type="submit" className="primary wide">Continue</button>
@@ -719,7 +718,6 @@ function SlotActions({ booking, suggestion, onConfirm, onRelease, onRevise, onMo
       <label>
         Latest
         <input type="time" value={latest} onChange={(event) => setLatest(event.target.value)} />
-              {errors.latest && <small className="fieldError">{errors.latest}</small>}
       </label>
       <button
         type="button"
