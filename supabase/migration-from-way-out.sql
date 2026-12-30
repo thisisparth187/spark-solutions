@@ -1,0 +1,53 @@
+-- SPARK migration for the "Way Out" schema already created in Supabase.
+-- Paste into Supabase Dashboard -> SQL Editor -> Run. Safe to run again.
+--
+-- Why: the Way Out schema models 8 lanes x front/rear = 16 bays.
+-- SPARK's map is 3 floors x Zones A-F x 32 slots = 576 slots, so bookings
+-- need slot_id/floor/zone/row/col. The good parts are kept: config table,
+-- idempotency request_key, one active booking per bay/vehicle, alerts,
+-- audit_log, RLS locked to the service-role backend.
+
+-- 1. Config: SPARK uses a 15-minute exit allowance.
+alter table public.config
+  add column if not exists floors text[] not null default array['G', 'F1', 'F2'],
+  add column if not exists zones text[] not null default array['A', 'B', 'C', 'D', 'E', 'F'];
+
+update public.config
+set exit_allowance_minutes = 15,
+    hold_duration_minutes = 5,
+    gates = array['Gate A', 'Gate B']
+where id = 1;
+
+-- 2. Bookings: add SPARK slot columns.
+alter table public.bookings
+  add column if not exists slot_id text,
+  add column if not exists floor text check (floor in ('G', 'F1', 'F2')),
+  add column if not exists zone text check (zone in ('A', 'B', 'C', 'D', 'E', 'F')),
+  add column if not exists row_no integer check (row_no between 1 and 4),
+  add column if not exists col_no integer check (col_no between 1 and 8),
+  add column if not exists reason text;
+
+-- Old lane-based uniqueness no longer applies.
+drop index if exists public.one_active_booking_per_bay;
+
+create unique index if not exists one_active_booking_per_slot
+  on public.bookings (slot_id)
+  where status in ('hold', 'confirmed') and slot_id is not null;
+
+create index if not exists bookings_slot_idx
+  on public.bookings (floor, zone, slot_id);
+
+-- 3. Alerts: point at slots instead of lanes.
+alter table public.alerts
+  add column if not exists slot_id text,
+  add column if not exists suggested_slot_id text;
+
+alter table public.alerts
+  alter column lane_id drop not null;
+
+-- 4. RLS stays on with no public policies: only the Node backend
+--    (service-role key in server/.env) can read/write.
+alter table public.config    enable row level security;
+alter table public.bookings  enable row level security;
+alter table public.alerts    enable row level security;
+alter table public.audit_log enable row level security;

@@ -92,7 +92,11 @@ server on port 4000.
 ## Supabase setup (optional)
 
 1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. Run `supabase/schema.sql` in the Supabase SQL editor. If you already
+   created the earlier "Way Out" tables, run
+   `supabase/migration-from-way-out.sql` instead; it adds SPARK slot
+   columns (slot_id/floor/zone/row/col) and keeps config, alerts,
+   audit_log, idempotency and RLS.
 3. Copy `.env.example` to `server/.env` and fill `SUPABASE_URL` and
    `SUPABASE_SERVICE_ROLE_KEY`. The service role key stays on the server only;
    never put it in client code.

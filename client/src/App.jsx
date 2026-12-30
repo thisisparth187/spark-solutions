@@ -302,6 +302,8 @@ function Login({ onLogin }) {
 
 function Booking({ state, session, onBook, go, onReset }) {
   const [vehicle, setVehicle] = useState(session?.vehicle || "");
+  const [driverName, setDriverName] = useState(session?.name || "");
+  const [contact, setContact] = useState("");
   const [gate, setGate] = useState(session?.role === "gate-b" ? "B" : "A");
   const [floor, setFloor] = useState("any");
   const [earliest, setEarliest] = useState("13:30");
@@ -310,6 +312,8 @@ function Booking({ state, session, onBook, go, onReset }) {
   function submit(mode) {
     onBook({
       vehicle,
+      driverName,
+      contact,
       gate,
       floor,
       mode,
@@ -331,6 +335,16 @@ function Booking({ state, session, onBook, go, onReset }) {
         <p className="muted">
           SPARK picks the tightest safe fit. Try latest departure 14:30 to see the optimisation.
         </p>
+        <div className="twoCol">
+          <label>
+            Driver name
+            <input value={driverName} onChange={(event) => setDriverName(event.target.value)} placeholder="Driver name" />
+          </label>
+          <label>
+            Contact
+            <input value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Phone (optional)" />
+          </label>
+        </div>
         <label>
           Vehicle number
           <input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} placeholder="MH12-AB-1234" />

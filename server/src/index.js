@@ -14,6 +14,7 @@ import {
   slots,
   updateBooking,
 } from "./store.js";
+import { saveAlertToSupabase } from "./supabase.js";
 
 const app = express();
 app.use(cors());
@@ -43,7 +44,7 @@ app.get("/api/state", (_req, res) => {
 
 app.post("/api/bookings", (req, res) => {
   expireHolds();
-  const { vehicle, gate = "A", mode = "confirm", floor = "any" } = req.body || {};
+  const { vehicle, driverName, contact, gate = "A", mode = "confirm", floor = "any" } = req.body || {};
   if (!vehicle || !String(vehicle).trim()) {
     return res.status(400).json({ error: "Vehicle number is required." });
   }
@@ -67,6 +68,8 @@ app.post("/api/bookings", (req, res) => {
   const booking = {
     id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     vehicle: String(vehicle).trim().toUpperCase(),
+    driverName: driverName ? String(driverName).trim() : null,
+    contact: contact ? String(contact).trim() : null,
     gate,
     slotId: result.slot.id,
     earliest: window.earliest,
@@ -157,6 +160,12 @@ app.patch("/api/bookings/:id/revise", (req, res) => {
       booking.gate,
       `Blocked pair flagged at ${pair.front.code}/${pair.rear.code} after time revision.`,
     );
+    saveAlertToSupabase({
+      frontBooking: pair.frontBooking,
+      rearBooking: pair.rearBooking,
+      margin: pair.margin,
+      suggestion,
+    });
   } else {
     addLog(booking.gate, `Departure time revised for ${booking.vehicle} at ${booking.slotId}.`);
   }
