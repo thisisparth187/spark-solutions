@@ -357,7 +357,7 @@ button { cursor: pointer; }
 }
 .pattern-angled .bay { clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
 .pattern-angled .carSvg { transform: rotate(-14deg); }
-.pattern-horizontal .carSvg { transform: rotate(90deg) scale(.82); }
+.pattern-horizontal .carSvg { transform: none; }
 .pattern-horizontal .bay { border-top: none; border-bottom: 2.5px solid #fff; }
 
 /* Minimal slot card beside the car */
